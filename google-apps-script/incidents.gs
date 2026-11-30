@@ -1,6 +1,6 @@
 // ============================================================
 // AI Incidents Tracker — Google Apps Script
-// Version: v3.33 (2026-11)
+// Version: v3.35 (2026-11)
 //
 // Collects AI incident records from two public registries, and
 // AI lawsuits from a third, and stores them in Google Sheets for
@@ -13,12 +13,11 @@
 //   • AI Incident Database (AIID) — RSS feed of newly added
 //     incident reports (real dates, article links, incident IDs).
 //   • Database of AI Litigation (DAIL), GW Ethical Tech Initiative
-//     — ~570 lawsuits. SWITCHED OFF (DAIL_ENABLED): its site blocks
-//     scripted access, so this waits for an export or feed from GW.
-//     The code reads the search page on its site (it has no export).
-//     Unlike the registries, a case keeps changing after it is
-//     filed, so every fetch re-reads the whole list and updates
-//     stored cases in place.
+//     — ~570 lawsuits. DAIL has no export or feed, so with GW's
+//     permission the code reads the search page on its site, once
+//     a week (DAIL_EVERY_DAYS). Unlike the registries, a case keeps
+//     changing after it is filed, so every DAIL read takes the whole
+//     list and updates stored cases in place.
 //
 // The sources are kept as parallel streams (Source column),
 // never merged/deduplicated across each other.
@@ -36,7 +35,7 @@
 //      paste the URL into INCIDENTS_CSV_URL in incidents.html
 // ============================================================
 
-const SCRIPT_VERSION = "v3.33";
+const SCRIPT_VERSION = "v3.35";
 
 const MASTER_SHEET = "All Incidents";
 const SUMMARY_SHEET = "Summary";
@@ -46,24 +45,31 @@ const AIAAIC_CSV_URL = "https://docs.google.com/spreadsheets/d/1Bn55B4xz21-_Rgdr
 const AIAAIC_FALLBACK_LINK = "https://www.aiaaic.org/aiaaic-repository";
 const AIID_RSS_URL = "https://incidentdatabase.ai/rss.xml";
 
-// DAIL's site sits behind AWS bot protection (Nov 2026): scripted
-// requests get challenged ("x-amzn-waf-action: challenge"), and from
-// Apps Script the search came back without results. The fetch stays
-// off until GW offers an export or feed. Don't try to get past the
-// challenge: it is the site saying no to scripts. Stored DAIL rows,
-// if any, are left as they are.
-const DAIL_ENABLED = false;
+// On 29 Nov 2026 Prof. Robert Brauneis, who supervises DAIL, agreed
+// that the tracker may read the database "occasionally" to stay
+// current, as long as the site stays non-commercial and educational
+// and credits DAIL. GW would rather not produce exports, so this is
+// the route. DAIL is therefore read at most once every
+// DAIL_EVERY_DAYS, not on every 12-hour run.
+//
+// The site also sits behind AWS bot protection, which in Nov 2026
+// challenged scripted requests ("x-amzn-waf-action: challenge").
+// If it does, the run logs it, skips DAIL and leaves stored cases
+// alone. Don't try to get past the challenge, permission or not:
+// ask GW to let the tracker through instead.
+const DAIL_ENABLED = true;
+const DAIL_EVERY_DAYS = 7;
+const DAIL_LAST_READ_KEY = "DAIL_LAST_READ"; // script property: ms of the last full read
 
 const DAIL_HOST_PAGE = "https://blogs.gwu.edu/law-eti/ai-litigation-database/";
 const DAIL_CASE_PAGE = "https://blogs.gwu.edu/law-eti/ai-litigation-database/case-detail-page/?pid=";
 const DAIL_DATAPAGE = "https://c7amf338.caspio.com/dp/c2bb900059f36a69ab3641b59ba4";
 
-// DAIL states no licence for reuse (AIAAIC is CC BY-SA). Case names,
-// courts, dates, status and labels are facts; the one-line case
-// descriptions are GW's own writing, so they stay out of the
-// published sheet until GW agrees. Set this to true and the next
-// fetch fills them in on every case (false blanks them again).
-const DAIL_INCLUDE_DESCRIPTIONS = false;
+// The one-line "Brief Description" of each case is GW's own writing.
+// GW agreed (29 Nov 2026) that it may be shown, credited to DAIL and
+// linked to the case page, which incidents.html does. false blanks
+// the descriptions again on the next DAIL read.
+const DAIL_INCLUDE_DESCRIPTIONS = true;
 
 
 // ============================================================
@@ -105,7 +111,7 @@ function fetchIncidents() {
 
   var dailSync = null;
   try {
-    var dail = DAIL_ENABLED ? fetchDail_() : null;
+    var dail = dailDue_() ? fetchDail_() : null;
     if (dail) {
       dailSync = syncDail_(master, dail);
       for (var k = 0; k < dailSync.fresh.length; k++) {
@@ -123,6 +129,7 @@ function fetchIncidents() {
 
   var touched = dailSync && (dailSync.updated || dailSync.removed);
   if (newItems.length === 0 && !touched) {
+    if (dailSync) markDailRead_();
     Logger.log("No new incidents.");
     return;
   }
@@ -136,6 +143,9 @@ function fetchIncidents() {
   updateSummary_(ss, master);
   trimSheet_(master, MAX_ROWS);
   autoFormatSheets_(ss);
+  // Only a read that reached the sheet counts: one that failed
+  // part-way is tried again on the next 12-hour run
+  if (dailSync) markDailRead_();
 
   Logger.log("Added " + newItems.length + " incidents.");
 }
@@ -396,13 +406,43 @@ function findIncident_(o, depth) {
 //   3. the result pages, 50 cases each (~12 pages, ~3 MB in all)
 // Cells are found by their labels, never by position. Any step
 // that fails skips DAIL for this run and leaves stored cases alone.
+// GW allows an occasional read, so it happens once a week at most;
+// a run that fails is retried on the next 12-hour run.
+
+// Whether this run should read DAIL. Trigger runs drift by minutes,
+// so a run up to six hours early still counts as a week.
+function dailDue_() {
+  if (!DAIL_ENABLED) return false;
+  var last = Number(PropertiesService.getScriptProperties().getProperty(DAIL_LAST_READ_KEY) || 0);
+  var wait = (DAIL_EVERY_DAYS * 24 - 6) * 3600 * 1000;
+  if (Date.now() - last >= wait) return true;
+  Logger.log("DAIL: last read " + new Date(last).toISOString().substring(0, 10) +
+             " — next one is due after " + new Date(last + wait).toISOString().substring(0, 16).replace("T", " ") + " UTC");
+  return false;
+}
+
+function markDailRead_() {
+  PropertiesService.getScriptProperties().setProperty(DAIL_LAST_READ_KEY, String(Date.now()));
+}
 
 // Every case, or null if the list couldn't be read in full
 function fetchDail_() {
   var appKey = DAIL_DATAPAGE.split("/").pop();
   var cookies = {};
+  var waf = "";
 
+  // A failed step, with the bot protection's answer if it gave one
+  function fail(msg) {
+    if (waf) {
+      msg += " — GW's bot protection answered \"" + waf + "\" (x-amzn-waf-action). " +
+             "The site is refusing the script: don't retry harder, ask GW to let the tracker through.";
+    }
+    Logger.log(msg);
+    return null;
+  }
   function remember(resp) {
+    var action = header_(resp, "x-amzn-waf-action");
+    if (action) waf = String(action);
     var sc = header_(resp, "Set-Cookie");
     if (!sc) return;
     (Array.isArray(sc) ? sc : [sc]).forEach(function(c) {
@@ -429,21 +469,18 @@ function fetchDail_() {
   var resp = request(DAIL_DATAPAGE + "?cbqe=" + encodeURIComponent(Utilities.base64Encode(query)) +
     "&cbEmbedTimeStamp=" + Date.now());
   if (resp.getResponseCode() !== 200) {
-    Logger.log("DAIL form returned HTTP " + resp.getResponseCode());
-    return null;
+    return fail("DAIL form returned HTTP " + resp.getResponseCode());
   }
   var fields = dailFormFields_(dailEmbeddedHtml_(resp.getContentText()));
   if (!fields.searchID || !fields.cbUniqueFormId) {
-    Logger.log("DAIL search form not recognised — has the page changed?");
-    return null;
+    return fail("DAIL search form not recognised — has the page changed?");
   }
 
   // 2. An empty search (every case)
   resp = request(DAIL_DATAPAGE, fields, false);
   var session = (String(header_(resp, "Location") || "").match(/appSession=([A-Za-z0-9]+)/) || [])[1];
   if (!session) {
-    Logger.log("DAIL search returned no session (HTTP " + resp.getResponseCode() + ")");
-    return null;
+    return fail("DAIL search returned no session (HTTP " + resp.getResponseCode() + ")");
   }
 
   // 3. The result pages
@@ -457,10 +494,14 @@ function fetchDail_() {
       AjaxActionHostName: "https://blogs.gwu.edu", cbAjaxReferrer: DAIL_HOST_PAGE
     });
     if (resp.getResponseCode() !== 200) {
-      Logger.log("DAIL page " + page + " returned HTTP " + resp.getResponseCode());
-      return null;
+      return fail("DAIL page " + page + " returned HTTP " + resp.getResponseCode());
     }
-    var html = String(JSON.parse(resp.getContentText()).responseText || "");
+    var html;
+    try {
+      html = String(JSON.parse(resp.getContentText()).responseText || "");
+    } catch (e) {
+      return fail("DAIL page " + page + " was not the usual reply (" + resp.getContentText().length + " bytes)");
+    }
     var count = html.match(/Records\s*\d+\s*-\s*\d+\s*of\s*(\d+)/i);
     if (count) total = parseInt(count[1], 10);
     var rows = dailRows_(html);
@@ -473,8 +514,7 @@ function fetchDail_() {
     if (!rows.length || total === null || Object.keys(byPid).length >= total) break;
   }
   if (total === null || Object.keys(byPid).length < total) {
-    Logger.log("DAIL: read " + Object.keys(byPid).length + " of " + total + " cases — skipped this run");
-    return null;
+    return fail("DAIL: read " + Object.keys(byPid).length + " of " + total + " cases — skipped this run");
   }
   return items;
 }
@@ -946,7 +986,7 @@ function testSources() {
   Logger.log("AIAAIC: " + a.length + " | AIID: " + b.length + " | DAIL: " + (DAIL_ENABLED ? c.length : "off"));
   if (a.length) Logger.log("AIAAIC first: " + a[0].id + " — " + a[0].headline);
   if (b.length) Logger.log("AIID first: " + b[0].id + " — " + b[0].headline);
-  if (c.length) Logger.log("DAIL first: " + c[0].id + " — " + c[0].headline);
+  if (c.length) Logger.log("DAIL first: " + c[0].id + " — " + c[0].headline + " | " + c[0].snippet);
   SpreadsheetApp.getUi().alert(
     "Source test (script " + SCRIPT_VERSION + ")\n\n" +
     "AIAAIC records: " + a.length + "\n" +
