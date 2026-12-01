@@ -1,6 +1,6 @@
 // ============================================================
 // AI Incidents Tracker — Google Apps Script
-// Version: v3.35 (2026-11)
+// Version: v3.37 (2026-12)
 //
 // Collects AI incident records from two public registries, and
 // AI lawsuits from a third, and stores them in Google Sheets for
@@ -35,7 +35,7 @@
 //      paste the URL into INCIDENTS_CSV_URL in incidents.html
 // ============================================================
 
-const SCRIPT_VERSION = "v3.35";
+const SCRIPT_VERSION = "v3.37";
 
 const MASTER_SHEET = "All Incidents";
 const SUMMARY_SHEET = "Summary";
@@ -451,36 +451,64 @@ function fetchDail_() {
       if (eq > 0) cookies[pair.substring(0, eq).trim()] = pair.substring(eq + 1).trim();
     });
   }
+  // Forms are encoded here, not by Apps Script, so the body is the
+  // same as the browser's (and curl's, which worked from a Mac)
   function request(url, payload, follow) {
     var headers = { "User-Agent": "Mozilla/5.0 NewsTracker/1.0", "Referer": DAIL_HOST_PAGE };
     var jar = Object.keys(cookies).map(function(k) { return k + "=" + cookies[k]; }).join("; ");
     if (jar) headers.Cookie = jar;
     var opts = { muteHttpExceptions: true, followRedirects: follow !== false, headers: headers };
-    if (payload) { opts.method = "post"; opts.payload = payload; }
+    if (payload) {
+      opts.method = "post";
+      opts.contentType = "application/x-www-form-urlencoded; charset=UTF-8";
+      opts.payload = formBody_(payload);
+    }
     var resp = UrlFetchApp.fetch(url, opts);
     remember(resp);
     return resp;
   }
 
-  // 1. The search form
-  var query = "AppKey=" + appKey + "&js=true&cbEmbDeployWith=new_async_embedjs" +
-    "&cbDatapageAnchorId=newstracker&pathname=" + DAIL_HOST_PAGE +
-    "&cbScreenWidth=1400&cbEmbQueryStr=&cbParamList=";
-  var resp = request(DAIL_DATAPAGE + "?cbqe=" + encodeURIComponent(Utilities.base64Encode(query)) +
-    "&cbEmbedTimeStamp=" + Date.now());
-  if (resp.getResponseCode() !== 200) {
-    return fail("DAIL form returned HTTP " + resp.getResponseCode());
-  }
-  var fields = dailFormFields_(dailEmbeddedHtml_(resp.getContentText()));
-  if (!fields.searchID || !fields.cbUniqueFormId) {
-    return fail("DAIL search form not recognised — has the page changed?");
-  }
+  // 1 + 2, tried twice at most. On 1 Dec 2026 Apps Script got Caspio's
+  // "System error" page at step 2 where a Mac got the redirect; a
+  // second try shows whether that is steady or comes and goes.
+  var resp, fields, session, html1;
+  for (var attempt = 1; attempt <= 2 && !session; attempt++) {
+    if (attempt > 1) {
+      Utilities.sleep(3000);
+      for (var c in cookies) delete cookies[c];
+    }
 
-  // 2. An empty search (every case)
-  resp = request(DAIL_DATAPAGE, fields, false);
-  var session = (String(header_(resp, "Location") || "").match(/appSession=([A-Za-z0-9]+)/) || [])[1];
+    // 1. The search form
+    var query = "AppKey=" + appKey + "&js=true&cbEmbDeployWith=new_async_embedjs" +
+      "&cbDatapageAnchorId=newstracker&pathname=" + DAIL_HOST_PAGE +
+      "&cbScreenWidth=1400&cbEmbQueryStr=&cbParamList=";
+    resp = request(DAIL_DATAPAGE + "?cbqe=" + encodeURIComponent(Utilities.base64Encode(query)) +
+      "&cbEmbedTimeStamp=" + Date.now());
+    if (resp.getResponseCode() !== 200) {
+      return fail("DAIL form returned HTTP " + resp.getResponseCode());
+    }
+    html1 = dailEmbeddedHtml_(resp.getContentText());
+    fields = dailFormFields_(html1);
+    if (!fields.searchID || !fields.cbUniqueFormId) {
+      return fail("DAIL search form not recognised — has the page changed?");
+    }
+    var cookiesAfterForm = Object.keys(cookies).join(", ") || "none";
+
+    // 2. An empty search (every case)
+    resp = request(DAIL_DATAPAGE, fields, false);
+    session = dailSession_(resp);
+    if (session && attempt > 1) Logger.log("DAIL: the search worked on the second try");
+  }
   if (!session) {
-    return fail("DAIL search returned no session (HTTP " + resp.getResponseCode() + ")");
+    var action = (html1.match(/<form[^>]*id="caspioform"[^>]*\baction="([^"]*)"/i) ||
+                  html1.match(/<form[^>]*\baction="([^"]*)"[^>]*id="caspioform"/i) || [])[1];
+    return fail("DAIL search returned no session twice (HTTP " + resp.getResponseCode() + ") — " +
+                dailDescribe_(resp, cookies) +
+                " | form action: " + (action || "none") +
+                " | cookies after the form: " + cookiesAfterForm +
+                " | posted fields: " + Object.keys(fields).map(function(k) {
+                  return k + (/[^A-Za-z0-9_.~-]/.test(fields[k]) ? "*" : "") + (fields[k] ? "" : "(empty)");
+                }).join(", ") + " (* = value needs encoding)");
   }
 
   // 3. The result pages
@@ -514,9 +542,66 @@ function fetchDail_() {
     if (!rows.length || total === null || Object.keys(byPid).length >= total) break;
   }
   if (total === null || Object.keys(byPid).length < total) {
-    return fail("DAIL: read " + Object.keys(byPid).length + " of " + total + " cases — skipped this run");
+    return fail("DAIL: read " + Object.keys(byPid).length + " of " + total + " cases — skipped this run" +
+                (total === null ? " — last page: " + dailDescribe_(resp, cookies) : ""));
   }
   return items;
+}
+
+// The session id of a search. From a Mac the search answered with a
+// redirect that carries it; from Apps Script (Nov–Dec 2026) it
+// answered HTTP 200 instead, so the page itself is searched too (a
+// link, a hidden field, or the JS the page is wrapped in).
+function dailSession_(resp) {
+  var m = String(header_(resp, "Location") || "").match(/appSession=([A-Za-z0-9]+)/);
+  if (m) return m[1];
+  var body = resp.getContentText();
+  var pages = [body, dailEmbeddedHtml_(body)];
+  var patterns = [
+    /appSession=([A-Za-z0-9]+)/,
+    /name=["']appSession["'][^>]*?value=["']([A-Za-z0-9]+)["']/i,
+    /value=["']([A-Za-z0-9]+)["'][^>]*?name=["']appSession["']/i,
+    /["']?appSession["']?\s*:\s*["']([A-Za-z0-9]+)["']/
+  ];
+  for (var p = 0; p < pages.length; p++) {
+    for (var q = 0; q < patterns.length; q++) {
+      m = pages[p].match(patterns[q]);
+      if (m) return m[1];
+    }
+  }
+  return null;
+}
+
+// What a reply looked like, for the log when a step goes wrong: its
+// size and type, the names (never values) of its headers and of the
+// cookies so far, telltale words, and the start of its visible text
+function dailDescribe_(resp, cookies) {
+  var body = resp.getContentText();
+  var html = dailEmbeddedHtml_(body) || body;
+  try { html = String(JSON.parse(body).responseText || html); } catch (e) {} // a result page
+  var marks = [
+    ["search form", /id=["']?caspioform/i],
+    ["result count", /Records\s*\d+\s*-\s*\d+\s*of\s*\d+/i],
+    ["results table", /cbResultSet/i],
+    ["appSession", /appSession/i],
+    ["captcha", /captcha/i],
+    ["AWS WAF", /awswaf|aws-waf|challenge\.js/i],
+    ["access denied", /access denied|forbidden|not authori[sz]ed/i]
+  ].filter(function(k) { return k[1].test(body) || k[1].test(html); })
+   .map(function(k) { return k[0]; });
+  var text = cleanText_(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")).substring(0, 300);
+  return body.length + " bytes, " + (header_(resp, "Content-Type") || "no type") +
+    " | headers: " + Object.keys(resp.getAllHeaders()).join(", ") +
+    " | cookies: " + (Object.keys(cookies).join(", ") || "none") +
+    " | contains: " + (marks.join(", ") || "none of the usual marks") +
+    " | text: " + (text || "(none)");
+}
+
+// A form as application/x-www-form-urlencoded, the way browsers send
+// it: every reserved character escaped, spaces as "+"
+function formBody_(fields) {
+  function enc(s) { return encodeURIComponent(String(s == null ? "" : s)).replace(/%20/g, "+"); }
+  return Object.keys(fields).map(function(k) { return enc(k) + "=" + enc(fields[k]); }).join("&");
 }
 
 // A response header, whatever its capitalisation
