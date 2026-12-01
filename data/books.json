@@ -1,8 +1,16 @@
 {
- "generated": "2026-08-24 18:29",
+ "generated": "2026-12-01 06:52",
  "label": "AIBestBook",
- "count": 39,
+ "count": 40,
  "books": [
+  {
+   "title": "Project Maven",
+   "authors": "Manson",
+   "year": "2026",
+   "slug": "project-maven",
+   "added": "2026-11-24",
+   "cover": true
+  },
   {
    "title": "The age of Extraction",
    "authors": "Wu",
@@ -165,17 +173,9 @@
   },
   {
    "title": "Prophecy",
-   "authors": "Véliz",
+   "authors": "Véliz",
    "year": "2026",
    "slug": "prophecy",
-   "added": "2026-08-08",
-   "cover": true
-  },
-  {
-   "title": "Power and Progress",
-   "authors": "Acemoglu, Daron and Johnson, Simon",
-   "year": "2023",
-   "slug": "power-and-progress",
    "added": "2026-08-08",
    "cover": true
   },
@@ -240,6 +240,14 @@
    "authors": "Bradford, Anu",
    "year": "2023",
    "slug": "digital-empires-the-global-battle-to-regulate-technology",
+   "added": "2026-08-08",
+   "cover": true
+  },
+  {
+   "title": "Design justice",
+   "authors": "Constanza-Chock, Sasha",
+   "year": "2020",
+   "slug": "design-justice",
    "added": "2026-08-08",
    "cover": true
   },
