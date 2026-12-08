@@ -1,6 +1,6 @@
 // ============================================================
 // AI & BigTech News Tracker — Google Apps Script
-// Version: v3.39 (2026-12)
+// Version: v3.40 (2026-12)
 //
 // Sheets:
 //   • "All News"        — every article ever collected
@@ -18,7 +18,13 @@
 
 const MASTER_SHEET = "All News";
 const SUMMARY_SHEET = "Summary";
-const MAX_ROWS = 10000;
+
+// "All News" is the tab the website reads. These publications stay in it
+// for good; stories from every other source leave it a year after they
+// were published. Their monthly tabs keep them all the same. (Until v3.40
+// the tab was cut at 10,000 rows, oldest first, whatever the source.)
+const KEEP_FOREVER = ["FT", "NYT", "The Economist", "The Guardian", "AISI"];
+const OTHERS_KEEP_DAYS = 365;
 
 // ── Scraped Sources (no RSS feed available) ────────────────
 
@@ -263,22 +269,27 @@ function fetchNews() {
 }
 
 function fetchNews_() {
+  var started = Date.now();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var master = getOrCreateSheet_(ss, MASTER_SHEET, getHeaders_());
 
   // Get existing URLs to avoid duplicates
   var existingUrls = getExistingUrls_(master);
+  var cutoff = expiryCutoff_();
   var newArticles = [];
 
+  // Every feed in one go: read one after another they could take minutes
+  var perFeed = fetchFeeds_(RSS_FEEDS);
   for (var i = 0; i < RSS_FEEDS.length; i++) {
     var feed = RSS_FEEDS[i];
     var since = feed.since ? new Date(feed.since) : null;
     try {
-      var articles = parseFeed_(feed.url, feed.source);
+      var articles = perFeed[i];
       for (var j = 0; j < articles.length; j++) {
         var article = articles[j];
         var key = linkKey_(article.link);
         if (since && article.date < since) continue;
+        if (isExpired_(article.source, article.date, cutoff)) continue;
         if (!existingUrls[key] && tagArticle_(article)) {
           newArticles.push(article);
           existingUrls[key] = true;
@@ -319,13 +330,64 @@ function fetchNews_() {
     }
   }
 
+  var read = Date.now();
   if (newArticles.length === 0) {
-    Logger.log("No new articles found.");
+    Logger.log("No new articles found (sources read in " + seconds_(started, read) + ").");
     return;
   }
 
   saveArticles_(ss, master, newArticles);
-  Logger.log("Added " + newArticles.length + " new articles.");
+  Logger.log("Added " + newArticles.length + " new articles. Sources read in " +
+    seconds_(started, read) + ", saved in " + seconds_(read, Date.now()) + ".");
+}
+
+function seconds_(from, to) {
+  return Math.round((to - from) / 1000) + " s";
+}
+
+// Downloads every feed at once (UrlFetchApp.fetchAll) and parses each.
+// Returns one list of articles per feed, empty where a feed failed. If the
+// batch itself fails (a network error rather than an HTTP status), the
+// feeds are read one at a time instead.
+function fetchFeeds_(feeds) {
+  var requests = feeds.map(function(f) {
+    return {
+      url: f.url,
+      muteHttpExceptions: true,
+      followRedirects: true,
+      headers: { "User-Agent": "Mozilla/5.0 NewsTracker/1.0" }
+    };
+  });
+  var responses;
+  try {
+    responses = UrlFetchApp.fetchAll(requests);
+  } catch (e) {
+    Logger.log("Reading the feeds together failed (" + e.message + "); reading them one by one.");
+    return feeds.map(function(f) { return parseFeed_(f.url, f.source); });
+  }
+  return feeds.map(function(f, i) {
+    var code = responses[i].getResponseCode();
+    if (code !== 200) {
+      Logger.log(f.source + " returned HTTP " + code);
+      return [];
+    }
+    try {
+      return parseFeedText_(responses[i].getContentText(), f.source);
+    } catch (e) {
+      Logger.log("Parse error for " + f.source + ": " + e.message);
+      return [];
+    }
+  });
+}
+
+// A story from outside KEEP_FOREVER published before the cutoff: it no
+// longer belongs in "All News".
+function isExpired_(source, date, cutoff) {
+  return KEEP_FOREVER.indexOf(source) === -1 && date < cutoff;
+}
+
+function expiryCutoff_() {
+  return new Date(Date.now() - OTHERS_KEEP_DAYS * 24 * 60 * 60 * 1000);
 }
 
 // Tags an RSS article with companies and topics, and says whether it
@@ -337,24 +399,66 @@ function tagArticle_(article) {
   return article.companies.length > 0 || article.topics.length > 0 || isAboutAi_(article);
 }
 
+// Only the tabs that received stories are sorted, and only the new rows
+// are restyled. Until v3.40 every run re-sorted and re-styled all ~36 tabs,
+// re-ordered them and rewrote the Summary cell by cell: several hundred
+// spreadsheet calls, which by December 2026 took over six minutes and hit
+// Apps Script's limit ("Exceeded maximum execution time") about one hour
+// in five. "Reformat all sheets" in the menu still does the full pass.
 function saveArticles_(ss, master, articles) {
   // Sort by date (newest first)
   articles.sort(function(a, b) { return b.date - a.date; });
 
-  // Write to Master sheet
   writeArticles_(master, articles);
+  tidyNewRows_(master, articles.length);
 
-  // Write to monthly sheet
-  writeToMonthlySheets_(ss, articles);
+  var months = writeToMonthlySheets_(ss, articles);
+  for (var i = 0; i < months.written.length; i++) {
+    tidyNewRows_(months.written[i].sheet, months.written[i].count);
+  }
+  if (months.created) reorderSheets_(ss);
 
-  // Update summary
+  trimExpired_(master);
   updateSummary_(ss, master);
+}
 
-  // Trim if too many rows
-  trimSheet_(master, MAX_ROWS);
+// New rows go in under the header and copy its bold grey look, so they
+// get the data style here. The tab is then sorted newest first: a story
+// found late (an older feed page, a slow feed) belongs further down.
+function tidyNewRows_(sheet, count) {
+  var cols = getHeaders_().length;
+  sheet.getRange(2, 1, count, cols)
+    .setFontFamily("Arial")
+    .setFontSize(9)
+    .setFontColor("#333333")
+    .setFontWeight("normal")
+    .setBackground("#ffffff");
+  sheet.getRange(2, 1, count, 1).setNumberFormat("dd/MM/yyyy");
+  var lastRow = sheet.getLastRow();
+  if (lastRow > 2) sheet.getRange(2, 1, lastRow - 1, cols).sort({ column: 1, ascending: false });
+}
 
-  // Auto-sort and format all sheets
-  autoFormatSheets_(ss);
+// Takes out of "All News" the stories that have outlived their year (see
+// KEEP_FOREVER). The tab is sorted newest first, so they sit at the bottom,
+// between stories kept for good; each unbroken run of them goes in one
+// call, from the bottom up so the row numbers above stay put.
+function trimExpired_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+  var rows = sheet.getRange(2, 1, lastRow - 1, 4).getValues(); // Date … Source
+  var cutoff = expiryCutoff_();
+  var expired = function(k) { return isExpired_(rows[k][3], new Date(rows[k][0]), cutoff); };
+  var removed = 0, calls = 0;
+  for (var i = rows.length - 1; i >= 0 && calls < 200; ) {
+    if (!expired(i)) { i--; continue; }
+    var end = i;
+    while (i >= 0 && expired(i)) i--;
+    sheet.deleteRows(i + 3, end - i); // rows[k] is sheet row k + 2
+    removed += end - i;
+    calls++;
+  }
+  if (removed) Logger.log("Took " + removed + " stories over a year old out of " + MASTER_SHEET + " (kept in their monthly tabs).");
+  return removed;
 }
 
 
@@ -391,6 +495,7 @@ function recoverMissedStories() {
   var progress = JSON.parse(props.getProperty(BACKFILL_PROGRESS_KEY) || '{"feed":0,"page":1}');
   var feeds = RSS_FEEDS.filter(function(f) { return f.pages; });
   var since = new Date(TRACKER_START);
+  var cutoff = expiryCutoff_();
   var found = [], perSource = {}, notes = [];
 
   try {
@@ -439,6 +544,7 @@ function recoverMissedStories() {
         for (var j = 0; j < articles.length; j++) {
           var article = articles[j];
           if (article.date < since) { feedDone = true; continue; }
+          if (isExpired_(feed.source, article.date, cutoff)) continue;
           var key = linkKey_(article.link);
           if (!existing[key] && tagArticle_(article)) {
             found.push(article);
@@ -999,10 +1105,14 @@ function writeToMonthlySheets_(ss, articles) {
     monthGroups[monthKey].push(a);
   }
 
+  var written = [], created = false;
   for (var monthKey in monthGroups) {
+    if (!ss.getSheetByName(monthKey)) created = true;
     var monthSheet = getOrCreateSheet_(ss, monthKey, getHeaders_());
     writeArticles_(monthSheet, monthGroups[monthKey]);
+    written.push({ sheet: monthSheet, count: monthGroups[monthKey].length });
   }
+  return { written: written, created: created };
 }
 
 function getOrCreateSheet_(ss, name, headers) {
@@ -1067,6 +1177,10 @@ function reorderSheets_(ss) {
   if (master) ordered.push(master);
   ordered = ordered.concat(months, others);
 
+  // Already in order: moving each tab costs two calls, so don't
+  var name = function(s) { return s.getName(); };
+  if (ordered.map(name).join("\n") === sheets.map(name).join("\n")) return;
+
   // setActiveSheet + moveActiveSheet uses 1-based positions
   for (var i = 0; i < ordered.length; i++) {
     ss.setActiveSheet(ordered[i]);
@@ -1130,12 +1244,6 @@ function linkKey_(url) {
   return String(url || "").split("#")[0].split("?")[0].replace(/\/+$/, "").toLowerCase();
 }
 
-function trimSheet_(sheet, maxRows) {
-  var lastRow = sheet.getLastRow();
-  if (lastRow > maxRows + 1) {
-    sheet.deleteRows(maxRows + 2, lastRow - maxRows - 1);
-  }
-}
 
 
 // ============================================================
@@ -1198,91 +1306,56 @@ function updateSummary_(ss, master) {
     }
   }
 
-  // Write summary
-  sheet.getRange("A:B").setFontFamily("Arial").setFontSize(9).setFontColor("#444444");
-  var row = 1;
-  var headerFmt = function(r, c, text) {
-    sheet.getRange(r, c).setValue(text).setFontWeight("bold").setFontSize(11)
-      .setFontFamily("Arial").setBackground("#f3f3f3").setFontColor("#333333");
-  };
-  var subHeaderFmt = function(r, c1, c2, texts) {
-    for (var i = 0; i < texts.length; i++) {
-      sheet.getRange(r, c1 + i).setValue(texts[i]).setFontWeight("bold")
-        .setFontFamily("Arial").setFontSize(9).setBackground("#fafafa").setFontColor("#666666");
-    }
+  // Laid out in memory and written in one call, then styled a block at a
+  // time: cell by cell it took a few hundred calls on every run.
+  var out = [], titles = [], heads = [], labels = [];
+  var add = function(a, b) { out.push([a, b === undefined ? "" : b]); return out.length; };
+  var title = function(text) { titles.push(add(text)); };
+  var head = function(a, b) { heads.push(add(a, b)); };
+  var table = function(pairs, limit) {
+    for (var i = 0; i < Math.min(pairs.length, limit); i++) add(pairs[i][0], pairs[i][1]);
   };
 
-  // Overview
-  headerFmt(row, 1, "AI & BIGTECH NEWS TRACKER — SUMMARY");
-  sheet.getRange(row, 1, 1, 4).merge();
-  row += 2;
+  title("AI & BIGTECH NEWS TRACKER — SUMMARY");
+  add("");
+  labels.push(add("Total articles:", totalArticles));
+  labels.push(add("Last 30 days:", last30));
+  var updatedRow = add("Last updated:", new Date());
+  labels.push(updatedRow);
+  add("");
 
-  sheet.getRange(row, 1).setValue("Total articles:").setFontWeight("bold");
-  sheet.getRange(row, 2).setValue(totalArticles);
-  row++;
-  sheet.getRange(row, 1).setValue("Last 30 days:").setFontWeight("bold");
-  sheet.getRange(row, 2).setValue(last30);
-  row++;
-  sheet.getRange(row, 1).setValue("Last updated:").setFontWeight("bold");
-  sheet.getRange(row, 2).setValue(new Date()).setNumberFormat("yyyy-MM-dd HH:mm");
-  row += 2;
+  title("TOP COMPANIES (last 30 days)");
+  head("Company", "Articles");
+  table(sortByCount_(companyCounts), 20);
+  add("");
 
-  // Top Companies
-  headerFmt(row, 1, "TOP COMPANIES (last 30 days)");
-  sheet.getRange(row, 1, 1, 2).merge();
-  row++;
-  subHeaderFmt(row, 1, 2, ["Company", "Articles"]);
-  row++;
-  var sortedCompanies = sortByCount_(companyCounts);
-  for (var i = 0; i < Math.min(sortedCompanies.length, 20); i++) {
-    sheet.getRange(row, 1).setValue(sortedCompanies[i][0]);
-    sheet.getRange(row, 2).setValue(sortedCompanies[i][1]);
-    row++;
-  }
-  row++;
+  title("TOP TOPICS (last 30 days)");
+  head("Topic", "Articles");
+  table(sortByCount_(topicCounts), 20);
+  add("");
 
-  // Top Topics
-  headerFmt(row, 1, "TOP TOPICS (last 30 days)");
-  sheet.getRange(row, 1, 1, 2).merge();
-  row++;
-  subHeaderFmt(row, 1, 2, ["Topic", "Articles"]);
-  row++;
-  var sortedTopics = sortByCount_(topicCounts);
-  for (var i = 0; i < Math.min(sortedTopics.length, 20); i++) {
-    sheet.getRange(row, 1).setValue(sortedTopics[i][0]);
-    sheet.getRange(row, 2).setValue(sortedTopics[i][1]);
-    row++;
-  }
-  row++;
+  title("ARTICLES BY SOURCE (last 30 days)");
+  head("Source", "Articles");
+  table(sortByCount_(sourceCounts), Infinity);
+  add("");
 
-  // Sources
-  headerFmt(row, 1, "ARTICLES BY SOURCE (last 30 days)");
-  sheet.getRange(row, 1, 1, 2).merge();
-  row++;
-  subHeaderFmt(row, 1, 2, ["Source", "Articles"]);
-  row++;
-  var sortedSources = sortByCount_(sourceCounts);
-  for (var i = 0; i < sortedSources.length; i++) {
-    sheet.getRange(row, 1).setValue(sortedSources[i][0]);
-    sheet.getRange(row, 2).setValue(sortedSources[i][1]);
-    row++;
-  }
-  row++;
-
-  // Monthly trend
-  headerFmt(row, 1, "ARTICLES BY MONTH");
-  sheet.getRange(row, 1, 1, 2).merge();
-  row++;
-  subHeaderFmt(row, 1, 2, ["Month", "Articles"]);
-  row++;
+  title("ARTICLES BY MONTH");
+  head("Month", "Articles");
   var months = Object.keys(monthlyCounts).sort().reverse();
-  for (var i = 0; i < months.length; i++) {
-    sheet.getRange(row, 1).setValue(months[i]);
-    sheet.getRange(row, 2).setValue(monthlyCounts[months[i]]);
-    row++;
+  table(months.map(function(m) { return [m, monthlyCounts[m]]; }), Infinity);
+
+  sheet.getRange(1, 1, out.length, 2).setValues(out)
+    .setFontFamily("Arial").setFontSize(9).setFontColor("#444444");
+  sheet.getRange(updatedRow, 2).setNumberFormat("yyyy-MM-dd HH:mm");
+  sheet.getRangeList(labels.map(function(r) { return "A" + r; })).setFontWeight("bold");
+  sheet.getRangeList(heads.map(function(r) { return "A" + r + ":B" + r; }))
+    .setFontWeight("bold").setBackground("#fafafa").setFontColor("#666666");
+  sheet.getRangeList(titles.map(function(r) { return "A" + r; }))
+    .setFontWeight("bold").setFontSize(11).setBackground("#f3f3f3").setFontColor("#333333");
+  for (var t = 0; t < titles.length; t++) {
+    sheet.getRange(titles[t], 1, 1, t === 0 ? 4 : 2).merge();
   }
 
-  // Auto-resize
   sheet.setColumnWidth(1, 250);
   sheet.setColumnWidth(2, 120);
 }

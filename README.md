@@ -1,6 +1,6 @@
 # AI & BigTech News Tracker
 
-**Current version: v3.39** (2026-12)
+**Current version: v3.40** (2026-12)
 
 Versioning rule: every pushed change set bumps the minor version. The badge next to "News Tracker" in the page header always shows the deployed version — if the badge matches this number, you're seeing the latest. (Data-only refreshes — e.g. the Books export — don't bump the version; it tracks the site's code and design.)
 
@@ -114,7 +114,9 @@ news-tracker/
 
 Columns: Date, Headline, Link, Source, Author, Image URL, Companies, Topics, Tags, APA Citation.
 
-Tabs (auto-ordered after each fetch): **Summary** → **All News** → monthly tabs newest-first (e.g. `2026-04`, `2026-03`...).
+Tabs: **Summary** → **All News** → monthly tabs newest-first (e.g. `2026-04`, `2026-03`...). A fetch re-orders them only when it creates a new month's tab.
+
+**What stays in All News** (the tab the website reads): FT, NYT, The Economist, The Guardian and AISI stay for good (`KEEP_FOREVER`); stories from every other source leave All News a year after publication (`OTHERS_KEEP_DAYS`). The monthly tabs keep every story from every source.
 
 ## Sources
 
@@ -173,6 +175,7 @@ The `.gs` files in this repo are the local source of truth. If a Google Sheet is
 
 ## Version history
 
+- **v3.40** (2026-12) — **The hourly fetch fits in its time again, and five publications stay for good.** About one Headlines run in five was failing: Apps Script stops a run at six minutes ("Exceeded maximum execution time"), and each run that found news re-sorted and re-styled all ~36 tabs, re-ordered them, and rewrote the Summary one cell at a time. Measured on a copy of today's 8,238-story archive, that was 1,354 calls to the spreadsheet for five new stories; it is now 90. Only the tabs that received stories are sorted, only the new rows are restyled, tabs are re-ordered only when a month's tab is created, the Summary is written in one go, and the feeds are read all at once instead of one after another. The log says how long each part took. The 10,000-row cap is gone too: from mid-January it would have started deleting the oldest stories from All News, whatever their source. Now FT, NYT, The Economist, The Guardian and AISI stay in All News for good, and stories from the other sources leave it a year after publication; the monthly tabs keep everything. (Re-paste `ai-bigtech-news.gs`; nothing to run. The next run takes out the four 2025 Bloomberg stories.)
 - **v3.39** (2026-12) — **The app catches up when you come back to it.** Each tracker downloaded its data only when the page started, but an installed app on the iPad stays open in the background for days, so coming back to it showed the news from whenever it last started. Headlines, Voices and Incidents now check again whenever they come back into view (or the window regains focus) and their copy is more than 10 minutes old. If you are at the top, the new items simply appear. If you have scrolled down, the list no longer redraws under you, and new data no longer waits unseen until the next start: a button at the bottom says "↑ 3 new stories" (posts, entries), and tapping it draws them and takes you to the top. The shared code is in the new `fresh.js`. VentureBeat is retired from Headlines: since late August its feed has answered "429 Too Many Requests" to scripts, so nothing arrived; its 17 earlier stories stay in the archive. (Re-paste `ai-bigtech-news.gs`; nothing to run.)
 - **v3.38** (2026-12) — **Saving a PDF in a new browser works on the first try.** The 🗂 PDF and Save to Arxiu buttons need the web app's link, which each browser keeps for itself. Without it, they opened Settings with an empty box, and pressing Save there closed the panel with nothing saved. Now the panel says the link is missing and where to find it, won't close until one is pasted, and saves the article you pressed as soon as you do. The paywall bookmark, until now only in the Voices panel, also appears in the Headlines ⚙️ Settings once the link is saved; both pages build it from the new shared `arxiu.js`, so it is the same bookmark as before. No script change.
 - **v3.37** (2026-12) — **DAIL's search, sent the way a browser sends it.** The v3.36 log showed what DAIL answers Apps Script at the search step: not its bot protection but Caspio's own "System error. Please contact your Caspio Bridge system administrator" page, while the same search from a Mac got its results. So `incidents.gs` now encodes the search form itself, exactly as a browser or curl does, instead of leaving that to Apps Script, and tries the search a second time after a short pause if the first one fails. If both fail, the log adds the form's address, the cookies DAIL set, and the names of the fields sent (never their values). That did it: the next run brought in all 572 DAIL cases, 571 of them with descriptions. Those descriptions run to about 300 characters, so the two-line limit cut 84% of them short; lawsuits now show their description whole (3 lines on a desktop typically, 9 at most), while AIID's summaries keep two lines. (Re-paste `incidents.gs` and run `fetchIncidents` once more.)
