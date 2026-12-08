@@ -662,6 +662,18 @@
     .arxiu-btn:disabled { cursor: default; }
     .arxiu-btn.saved { color: #1D6E5A; }
 
+    .arxiu-needed {
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--navy);
+      background: rgba(12, 27, 42, 0.05);
+      border-radius: 6px;
+      padding: 0.5rem 0.65rem;
+      margin-bottom: 0.45rem;
+    }
+    .arxiu-needed.error { color: #9B2C2C; background: rgba(155, 44, 44, 0.08); }
+    .arxiu-needed.error + input { border-color: #9B2C2C; }
+
     /* ── Arxiu settings panel ─────────────────────── */
     #arxiu-panel {
       display: none;
@@ -789,7 +801,7 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.37</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.39</span></div>
       <h1>AI Voices</h1>
       <p class="header-subtitle">Essays and commentary from the people worth reading on AI — researchers, analysts, policy minds, and cultural critics</p>
       <div class="header-accent"></div>
@@ -858,7 +870,8 @@
   <div id="arxiu-panel">
     <h3>🗂 Arxiu</h3>
     <div class="settings-field">
-      <label>Apps Script web app URL</label>
+      <label for="arxiu-url-input">Apps Script web app URL</label>
+      <p class="arxiu-needed" id="arxiu-needed" hidden>To save PDFs, this browser needs your Arxiu link. Paste it below and press <strong>Save</strong>: the essay is saved straight after. It's in the Voices sheet → Extensiones → Apps Script → Implementar → Gestionar implementaciones → Aplicación web → URL.</p>
       <input type="url" id="arxiu-url-input" placeholder="https://script.google.com/macros/s/…/exec" />
       <p class="settings-note">"Save to Arxiu" sends each essay to your voices Apps Script, which builds a PDF named <em>LastName - Year - Title</em> in the Drive folder "Arxiu — AI Voices". To get the URL: Apps Script editor → Deploy → New deployment → Web app (Execute as: Me · Access: Anyone) → copy the /exec URL. See the README.</p>
     </div>
@@ -873,6 +886,8 @@
     </div>
   </div>
 
+  <script src="arxiu.js"></script>
+  <script src="fresh.js"></script>
   <script>
     // ── Configuration ──────────────────────────────
     // Publish the Voices Google Sheet ("All Posts" tab) as CSV and paste the URL here
@@ -1308,10 +1323,20 @@
       if (btn) archivePost(parseInt(btn.dataset.idx, 10), btn);
     });
 
+    let pendingArxiu = null; // { post, btn } waiting for a link in the panel
+
     function archivePost(idx, btn) {
       const p = renderedPosts[idx];
       if (!p) return;
-      if (!arxiuUrl) { openArxiuSettings(); return; }
+      if (!arxiuUrl) {
+        pendingArxiu = { post: p, btn };
+        openArxiuSettings(true);
+        return;
+      }
+      sendPost(p, btn);
+    }
+
+    function sendPost(p, btn) {
       btn.disabled = true;
       btn.textContent = 'Saving…';
       fetch(arxiuUrl, {
@@ -1329,47 +1354,23 @@
         .catch(() => { btn.textContent = 'Failed — retry'; btn.disabled = false; });
     }
 
-    // Bookmarklet: run on any article page (with your logged-in session,
-    // so subscriber sites send the full text) and post it to the arxiu.
-    function bookmarkletHref(url) {
-      const code = "(function(){var u=" + JSON.stringify(url) + ";" +
-        "function g(s){var e=document.querySelector(s);return e&&(e.content||e.textContent)||''}" +
-        // Author from JSON-LD structured data — the most reliable source on news sites
-        "function ld(){try{var s=document.querySelectorAll('script[type=\"application/ld+json\"]');for(var i=0;i<s.length;i++){try{var j=JSON.parse(s[i].textContent);var arr=Array.isArray(j)?j:(j['@graph']||[j]);for(var k=0;k<arr.length;k++){var au=arr[k]&&arr[k].author;if(au){if(Array.isArray(au))au=au[0];var n=(typeof au=='string')?au:(au&&au.name);if(n&&typeof n=='string'&&n.length>1&&n.indexOf('http')!==0)return n}}}catch(e2){}}}catch(e){}return''}" +
-        "function nu(x){return(x&&x.indexOf('http')!==0)?x:''}" +
-        "var t=g('meta[property=\"og:title\"]')||document.title;" +
-        "var a=ld()||nu(g('meta[name=\"author\"]'))||nu(g('meta[property=\"article:author\"]'))||g('meta[name=\"byl\"]')||'';" +
-        "a=(a||prompt('Author for the filename:','')||'Unknown').replace(/^By\\s+/i,'');" +
-        "var d=g('meta[property=\"article:published_time\"]');" +
-        "var y=(d&&d.slice(0,4))||String(new Date().getFullYear());" +
-        "var im=g('meta[property=\"og:image\"]');" +
-        "var pb=g('meta[property=\"og:site_name\"]')||location.hostname.replace(/^www\\./,'');" +
-        "var art=document.querySelector('article')||document.body;" +
-        "var ps=Array.prototype.slice.call(art.querySelectorAll('p,h2,h3,blockquote')).map(function(e){return e.innerText.trim()}).filter(function(x){return x.length>40}).slice(0,400);" +
-        "fetch(u,{method:'POST',mode:'no-cors',body:JSON.stringify({title:t,person:a,publication:pb,link:location.href,year:y,image:im,text:ps})})" +
-        ".then(function(){alert('Saved to Arxiu \\u2713 ('+a+', '+y+')')})" +
-        ".catch(function(){alert('This site blocked the request \\u2014 archive it from the tracker page instead.')})" +
-        "})();";
-      return 'javascript:' + encodeURIComponent(code);
-    }
+    // The paywall bookmark is built in arxiu.js (shared with Headlines).
 
-    function refreshBookmarkletUi() {
-      const wrap = document.getElementById('arxiu-bm-wrap');
-      if (arxiuUrl) {
-        document.getElementById('arxiu-bookmarklet').setAttribute('href', bookmarkletHref(arxiuUrl));
-        wrap.style.display = 'block';
-      } else {
-        wrap.style.display = 'none';
-      }
-    }
-
-    function openArxiuSettings() {
+    // forArxiu: opened by "Save to Arxiu" because this browser has no
+    // link yet — say so, and save that essay once one is pasted.
+    function openArxiuSettings(forArxiu) {
       document.getElementById('arxiu-url-input').value = arxiuUrl;
-      refreshBookmarkletUi();
+      const needed = document.getElementById('arxiu-needed');
+      needed.hidden = forArxiu !== true;
+      needed.classList.remove('error');
+      document.querySelector('#arxiu-panel .settings-cancel').textContent = 'Cancel';
+      arxiuRefreshBookmark(arxiuUrl);
       document.getElementById('arxiu-panel').style.display = 'block';
+      if (forArxiu === true) document.getElementById('arxiu-url-input').focus();
     }
     function closeArxiuSettings() {
       document.getElementById('arxiu-panel').style.display = 'none';
+      pendingArxiu = null;
     }
     function saveArxiuSettings() {
       const raw = document.getElementById('arxiu-url-input').value.trim();
@@ -1378,13 +1379,29 @@
         alert('The Arxiu URL must start with https://script.google.com/');
         return;
       }
+      const needed = document.getElementById('arxiu-needed');
+      if (pendingArxiu && !raw) {
+        // An essay is waiting for its PDF: ask for the link instead of
+        // closing with nothing saved.
+        needed.hidden = false;
+        needed.classList.add('error');
+        document.getElementById('arxiu-url-input').focus();
+        return;
+      }
       arxiuUrl = raw;
       localStorage.setItem('arxiu-webapp-url', arxiuUrl);
-      refreshBookmarkletUi();
+      if (pendingArxiu) {
+        sendPost(pendingArxiu.post, pendingArxiu.btn);
+        pendingArxiu = null;
+      }
+      needed.hidden = true;
+      needed.classList.remove('error');
+      arxiuRefreshBookmark(arxiuUrl);
       // Visible confirmation; the panel stays open so the bookmarklet
       // can be dragged to the bookmarks bar.
       const btn = document.querySelector('#arxiu-panel .settings-save');
       btn.textContent = 'Saved ✓';
+      document.querySelector('#arxiu-panel .settings-cancel').textContent = arxiuUrl ? 'Close' : 'Cancel';
       setTimeout(() => {
         btn.textContent = 'Save';
         if (!arxiuUrl) closeArxiuSettings();
@@ -1461,24 +1478,49 @@
       filterAndRender();
     }
 
+    // The CSV the page is drawn from, and when it was last compared with
+    // Google's. An open page checks again when it comes back into view
+    // (fresh.js), because an installed app is rarely started afresh.
+    let shownCsv = null;
+    let checkedAt = Date.now();
+
+    function showCsv(text) {
+      shownCsv = text;
+      fresh.hide();
+      applyCsv(text);
+    }
+
     async function loadData() {
       const cached = await dataCache.get(DATA_CACHE_KEY);
 
       if (cached && cached.csv) {
-        applyCsv(cached.csv); // instant paint from the last download
-        if (Date.now() - cached.at < DATA_FRESH_MS) return;
+        showCsv(cached.csv); // instant paint from the last download
+        if (Date.now() - cached.at < DATA_FRESH_MS) {
+          checkedAt = cached.at;
+          return;
+        }
       }
+      await fetchData();
+    }
 
+    async function fetchData() {
+      checkedAt = Date.now();
       try {
         const response = await fetch(VOICES_CSV_URL);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const text = await response.text();
         dataCache.set(DATA_CACHE_KEY, { at: Date.now(), csv: text });
-        if (cached && cached.csv === text) return;
-        if (cached && window.scrollY > 200) return;
-        applyCsv(text);
+        if (text === shownCsv) return;
+        if (shownCsv && window.scrollY > 200) { // offer what's new rather than redraw mid-read
+          const key = x => x.link;
+          const known = new Set(allPosts.map(key));
+          const n = parseCSV(text).filter(x => !known.has(key(x))).length;
+          if (n) fresh.offer(n, 'new post', 'new posts', () => showCsv(text));
+          return;
+        }
+        showCsv(text);
       } catch (e) {
-        if (cached && cached.csv) return; // stale data beats an error page
+        if (shownCsv) return; // stale data beats an error page
         document.getElementById('river').innerHTML = `
           <div class="empty">
             <p>Could not load the voices data.</p>
@@ -1522,6 +1564,7 @@
       loadDemo();
     } else {
       loadData();
+      fresh.whenBack(DATA_FRESH_MS, () => checkedAt, fetchData);
     }
 
     if ('serviceWorker' in navigator) {

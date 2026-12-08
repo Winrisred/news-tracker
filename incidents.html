@@ -568,7 +568,7 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.37</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.39</span></div>
       <h1>AI Incidents</h1>
       <p class="header-subtitle">An accountability ledger: documented AI incidents and controversies, drawn from the AIAAIC Repository and the AI Incident Database<span class="dail-only" hidden>, and the lawsuits over AI tracked by GW's Database of AI Litigation</span></p>
       <div class="header-accent"></div>
@@ -656,6 +656,7 @@
     <strong>AI Incidents</strong> — Records from the <a href="https://www.aiaaic.org/aiaaic-repository" target="_blank" rel="noopener">AIAAIC Repository</a> (CC BY-SA 4.0) and the <a href="https://incidentdatabase.ai" target="_blank" rel="noopener">AI Incident Database</a><span class="dail-only" hidden>, and cases from the <a href="https://blogs.gwu.edu/law-eti/ai-litigation-database/" target="_blank" rel="noopener">Database of AI Litigation</a> (GW Ethical Tech Initiative)</span>, collected via Google Sheets
   </footer>
 
+  <script src="fresh.js"></script>
   <script>
     // ── Configuration ──────────────────────────────
     // Publish the Incidents Google Sheet ("All Incidents" tab) as CSV and paste the URL here
@@ -1099,24 +1100,49 @@
       filterAndRender();
     }
 
+    // The CSV the page is drawn from, and when it was last compared with
+    // Google's. An open page checks again when it comes back into view
+    // (fresh.js), because an installed app is rarely started afresh.
+    let shownCsv = null;
+    let checkedAt = Date.now();
+
+    function showCsv(text) {
+      shownCsv = text;
+      fresh.hide();
+      applyCsv(text);
+    }
+
     async function loadData() {
       const cached = await dataCache.get(DATA_CACHE_KEY);
 
       if (cached && cached.csv) {
-        applyCsv(cached.csv);
-        if (Date.now() - cached.at < DATA_FRESH_MS) return;
+        showCsv(cached.csv); // instant paint from the last download
+        if (Date.now() - cached.at < DATA_FRESH_MS) {
+          checkedAt = cached.at;
+          return;
+        }
       }
+      await fetchData();
+    }
 
+    async function fetchData() {
+      checkedAt = Date.now();
       try {
         const response = await fetch(INCIDENTS_CSV_URL);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const text = await response.text();
         dataCache.set(DATA_CACHE_KEY, { at: Date.now(), csv: text });
-        if (cached && cached.csv === text) return;
-        if (cached && window.scrollY > 200) return;
-        applyCsv(text);
+        if (text === shownCsv) return;
+        if (shownCsv && window.scrollY > 200) { // offer what's new rather than redraw mid-read
+          const key = x => x.id || x.link;
+          const known = new Set(allIncidents.map(key));
+          const n = parseCSV(text).filter(x => !known.has(key(x))).length;
+          if (n) fresh.offer(n, 'new entry', 'new entries', () => showCsv(text));
+          return;
+        }
+        showCsv(text);
       } catch (e) {
-        if (cached && cached.csv) return;
+        if (shownCsv) return; // stale data beats an error page
         document.getElementById('ledger').innerHTML = `
           <div class="empty">
             <p>Could not load the incidents data.</p>
@@ -1155,6 +1181,7 @@
       loadDemo();
     } else {
       loadData();
+      fresh.whenBack(DATA_FRESH_MS, () => checkedAt, fetchData);
     }
 
     if ('serviceWorker' in navigator) {

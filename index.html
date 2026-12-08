@@ -915,6 +915,18 @@
       line-height: 1.45;
     }
 
+    .arxiu-needed {
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: var(--navy);
+      background: rgba(12, 27, 42, 0.05);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.65rem;
+      margin-bottom: 0.45rem;
+    }
+    .arxiu-needed.error { color: #9B2C2C; background: rgba(155, 44, 44, 0.08); }
+    .arxiu-needed.error + input { border-color: #9B2C2C; }
+
     .settings-actions {
       display: flex;
       gap: 0.5rem;
@@ -965,7 +977,7 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.37</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.39</span></div>
       <h1>AI & BigTech</h1>
       <p class="header-subtitle">Curated headlines from the world's top sources, updated hourly</p>
       <div class="header-accent"></div>
@@ -1034,16 +1046,24 @@
       <p class="settings-note">Paste your Google Apps Script URL to sync tags across all your devices. Leave empty to use local storage only.</p>
     </div>
     <div class="settings-field" style="margin-top:0.9rem;">
-      <label>Arxiu — web app URL</label>
+      <label for="arxiu-url-input">Arxiu — web app URL</label>
+      <p class="arxiu-needed" id="arxiu-needed" hidden>To save PDFs, this browser needs your Arxiu link. Paste it below and press <strong>Save</strong>: the article is saved straight after. It's in the Voices sheet → Extensiones → Apps Script → Implementar → Gestionar implementaciones → Aplicación web → URL.</p>
       <input type="url" id="arxiu-url-input" placeholder="https://script.google.com/macros/s/…/exec" />
       <p class="settings-note">The voices Apps Script deployed as a web app. "🗂 PDF" on a card saves the article as a PDF (<em>LastName - Year - Title</em>) to the Drive folder "Arxiu — AI Voices". Shared with the Voices page.</p>
     </div>
+    <div class="settings-field" id="arxiu-bm-wrap" style="display:none;margin-top:0.9rem;">
+      <label>Bookmark for paywalled articles</label>
+      <p class="settings-note">Drag this button to your bookmarks bar. Then click it while reading an article you're logged in to (FT, NYT, Economist…): it saves the full text as a PDF, the same way.</p>
+      <p style="margin-top:0.55rem;"><a id="arxiu-bookmarklet" onclick="return false;" title="Drag me to your bookmarks bar" style="display:inline-block;background:var(--navy);color:#fff;padding:0.4rem 0.95rem;border-radius:999px;font-size:0.75rem;font-weight:700;text-decoration:none;cursor:grab;">🗂 Save to Arxiu</a></p>
+    </div>
     <div class="settings-actions">
-      <button class="settings-cancel" onclick="document.getElementById('settings-panel').style.display='none'">Cancel</button>
+      <button class="settings-cancel" onclick="closeSettings()">Cancel</button>
       <button class="settings-save" onclick="saveSyncUrl()">Save</button>
     </div>
   </div>
 
+  <script src="arxiu.js"></script>
+  <script src="fresh.js"></script>
   <script>
     // ── Security helpers ───────────────────────────
     // Escape feed-controlled strings before inserting into innerHTML.
@@ -1576,23 +1596,45 @@
       filterAndRender();
     }
 
-    function openSettings() {
+    // forArxiu: opened by a card's 🗂 PDF because this browser has no
+    // Arxiu link yet — say so, and save that article once one is pasted.
+    function openSettings(forArxiu) {
       document.getElementById('sync-url-input').value = syncUrl;
       document.getElementById('arxiu-url-input').value = arxiuUrl;
+      const needed = document.getElementById('arxiu-needed');
+      needed.hidden = forArxiu !== true;
+      needed.classList.remove('error');
+      document.querySelector('#settings-panel .settings-cancel').textContent = 'Cancel';
+      arxiuRefreshBookmark(arxiuUrl);
       document.getElementById('settings-panel').style.display = 'block';
+      if (forArxiu === true) document.getElementById('arxiu-url-input').focus();
+    }
+
+    function closeSettings() {
+      document.getElementById('settings-panel').style.display = 'none';
+      pendingArxiu = null;
     }
 
     // ── Arxiu: save an article as PDF to Drive ───
     // Shares its web app URL with the Voices page (same localStorage key).
     let arxiuUrl = localStorage.getItem('arxiu-webapp-url') || '';
+    let pendingArxiu = null; // { article, btn } waiting for a link in Settings
 
     function handleArxiuClick(event, renderIdx) {
       event.preventDefault();
       event.stopPropagation();
       const article = renderedArticles[renderIdx];
       if (!article) return;
-      if (!arxiuUrl) { openSettings(); return; }
       const btn = event.currentTarget;
+      if (!arxiuUrl) {
+        pendingArxiu = { article, btn };
+        openSettings(true);
+        return;
+      }
+      sendToArxiu(article, btn);
+    }
+
+    function sendToArxiu(article, btn) {
       btn.disabled = true;
       btn.textContent = 'Saving…';
       fetch(arxiuUrl, {
@@ -1623,11 +1665,35 @@
         alert('The Arxiu URL must start with https://script.google.com/');
         return;
       }
+      const needed = document.getElementById('arxiu-needed');
+      if (pendingArxiu && !rawArxiu) {
+        // A card is waiting for its PDF: saving with no link would just
+        // close the panel and drop it, so ask for the link instead.
+        needed.hidden = false;
+        needed.classList.add('error');
+        document.getElementById('arxiu-url-input').focus();
+        return;
+      }
       arxiuUrl = rawArxiu;
       localStorage.setItem('arxiu-webapp-url', arxiuUrl);
       syncUrl = raw;
       localStorage.setItem('news-tracker-sync-url', syncUrl);
-      document.getElementById('settings-panel').style.display = 'none';
+      if (pendingArxiu) {
+        sendToArxiu(pendingArxiu.article, pendingArxiu.btn);
+        pendingArxiu = null;
+      }
+      needed.hidden = true;
+      needed.classList.remove('error');
+      arxiuRefreshBookmark(arxiuUrl);
+      if (arxiuUrl) {
+        // Stay open so the paywall bookmark can be dragged to the bar.
+        const saveBtn = document.querySelector('#settings-panel .settings-save');
+        saveBtn.textContent = 'Saved ✓';
+        document.querySelector('#settings-panel .settings-cancel').textContent = 'Close';
+        setTimeout(() => { saveBtn.textContent = 'Save'; }, 1400);
+      } else {
+        document.getElementById('settings-panel').style.display = 'none';
+      }
       if (syncUrl) {
         // If we have local tags, push them to cloud first so they aren't lost
         if (Object.keys(userTags).length > 0) {
@@ -2040,24 +2106,48 @@
       filterAndRender();
     }
 
+    // The CSV the page is drawn from, and when it was last compared with
+    // Google's. An open page checks again when it comes back into view
+    // (fresh.js), because an installed app is rarely started afresh.
+    let shownCsv = null;
+    let checkedAt = Date.now();
+
+    function showCsv(text) {
+      shownCsv = text;
+      fresh.hide();
+      applyCsv(text);
+    }
+
     async function loadData() {
       const cached = await dataCache.get(DATA_CACHE_KEY);
 
       if (cached && cached.csv) {
-        applyCsv(cached.csv); // instant paint from the last download
-        if (Date.now() - cached.at < DATA_FRESH_MS) return; // fresh enough — no network
+        showCsv(cached.csv); // instant paint from the last download
+        if (Date.now() - cached.at < DATA_FRESH_MS) { // fresh enough — no network
+          checkedAt = cached.at;
+          return;
+        }
       }
+      await fetchData();
+    }
 
+    async function fetchData() {
+      checkedAt = Date.now();
       try {
         const response = await fetch(SHEET_CSV_URL);
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const text = await response.text();
         dataCache.set(DATA_CACHE_KEY, { at: Date.now(), csv: text });
-        if (cached && cached.csv === text) return;        // nothing changed
-        if (cached && window.scrollY > 200) return;       // don't yank the page mid-read
-        applyCsv(text);
+        if (text === shownCsv) return;                    // nothing changed
+        if (shownCsv && window.scrollY > 200) {           // don't yank the page mid-read:
+          const known = new Set(allArticles.map(a => a.link)); // offer the new ones instead
+          const n = parseCSV(text).filter(a => !known.has(a.link)).length;
+          if (n) fresh.offer(n, 'new story', 'new stories', () => showCsv(text));
+          return;
+        }
+        showCsv(text);
       } catch (e) {
-        if (cached && cached.csv) return; // stale data beats an error page
+        if (shownCsv) return; // stale data beats an error page
         document.getElementById('newsGrid').innerHTML = `
           <div class="empty">
             <p>Could not load news data.</p>
@@ -2103,6 +2193,7 @@
       loadDemo();
     } else {
       loadData();
+      fresh.whenBack(DATA_FRESH_MS, () => checkedAt, fetchData);
     }
 
     // ── PWA Install ─────────────────────────────

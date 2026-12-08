@@ -1,6 +1,6 @@
 // ============================================================
 // AI & BigTech News Tracker — Google Apps Script
-// Version: v3.28 (2026-09)
+// Version: v3.39 (2026-12)
 //
 // Sheets:
 //   • "All News"        — every article ever collected
@@ -68,7 +68,8 @@ const RSS_FEEDS = [
   // feeds.arstechnica.com ignores paging; the same feed on the main site honours it
   { url: "https://feeds.arstechnica.com/arstechnica/technology-lab", source: "Ars Technica",
     pages: "https://arstechnica.com/information-technology/feed/?paged={n}" },
-  { url: "https://venturebeat.com/category/ai/feed/", source: "VentureBeat" },
+  // VentureBeat retired in v3.39: since late Aug 2026 its feed answers HTTP 429
+  // to scripts, so nothing arrived. Its old rows stay in the sheet.
 
   // Newspapers & magazines
   { url: "https://www.theguardian.com/uk/technology/rss", source: "The Guardian" },

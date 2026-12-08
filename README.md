@@ -1,6 +1,6 @@
 # AI & BigTech News Tracker
 
-**Current version: v3.37** (2026-12)
+**Current version: v3.39** (2026-12)
 
 Versioning rule: every pushed change set bumps the minor version. The badge next to "News Tracker" in the page header always shows the deployed version — if the badge matches this number, you're seeing the latest. (Data-only refreshes — e.g. the Books export — don't bump the version; it tracks the site's code and design.)
 
@@ -63,7 +63,11 @@ Three ways to archive:
 
 - **Voices page** — "Save to Arxiu" on each essay
 - **News page** — "🗂 PDF" on each card
-- **Bookmarklet** (for paywalled subscriptions — FT, NYT, Economist…): in the voices ⚙️ panel, drag the **→ Arxiu** button to your bookmarks bar. Click it while reading any article and it sends the full text *as your logged-in browser sees it* to the same pipeline. This is the only way to capture subscriber-only text — the server-side fetch is anonymous, so tracker-page saves of hard-paywalled articles contain just the public teaser plus metadata and link. Substack essays and most news articles capture fully either way.
+
+The link is kept in each browser, so a new browser or device needs it once. Pressing a save button without it opens Settings with a note saying where to find it (Voices sheet → Extensiones → Apps Script → Implementar → Gestionar implementaciones → Aplicación web → URL); paste it, press Save, and the article you pressed is saved straight away. Once the link is saved, the same panel offers the paywall bookmark below, on both pages.
+- **Bookmarklet** (for paywalled subscriptions — FT, NYT, Economist…): in either page's ⚙️ panel, drag the **→ Arxiu** button to your bookmarks bar. Click it while reading any article and it sends the full text *as your logged-in browser sees it* to the same pipeline. This is the only way to capture subscriber-only text — the server-side fetch is anonymous, so tracker-page saves of hard-paywalled articles contain just the public teaser plus metadata and link. Substack essays and most news articles capture fully either way.
+
+**Filing them into Arxiu**: in the arxiu project, `scripts/import-newstracker-pdfs.sh` (asks for the PocketBase password; try `--dry-run` first) uploads every PDF waiting in "Arxiu — AI Voices" to Arxiu and files it into one or two sub-folders of Topics › AI, picked automatically from the title and text. Stories that barely mention AI go in unfiled and wait in the Inbox. Once a PDF is checked in Arxiu, its Drive copy is deleted (Drive's trash keeps it 30 days): Drive is only the waiting room, and Arxiu's own PDFs are already backed up every day. A PDF that fails stays in the folder for the next run.
 
 **Page numbers**: Apps Script can't insert page-number fields, so the script copies a template Doc when `ARXIU_TEMPLATE_ID` is set in voices.gs. Create a Google Doc, **Insert → Page numbers** (e.g. bottom right), copy its ID from the URL (`docs.google.com/document/d/<ID>/edit`), paste it into the constant, save, and redeploy (New version). Every PDF then inherits the numbered footer — and the template's margins/page setup, if you customize them. If you add someone, optionally give them an accent color in `VOICE_ACCENTS` in `voices.html` (unknown voices get an auto-generated color).
 
@@ -99,6 +103,8 @@ news-tracker/
 ├── voices.html               <- Voices reading room
 ├── incidents.html            <- Incidents ledger
 ├── books.html                <- Books bookshelf
+├── arxiu.js                  <- The paywall bookmark, shared by index.html and voices.html
+├── fresh.js                  <- Re-checks the data when an open page comes back into view; the "new stories" button
 ├── manifest.json             <- PWA manifest
 ├── sw.js                     <- Service worker (offline support)
 └── README.md
@@ -112,7 +118,7 @@ Tabs (auto-ordered after each fetch): **Summary** → **All News** → monthly t
 
 ## Sources
 
-- **RSS**: NYT, FT, The Economist, TechCrunch, The Verge, Ars Technica, VentureBeat, The Guardian, Wired, MIT Tech Review
+- **RSS**: NYT, FT, The Economist, TechCrunch, The Verge, Ars Technica, The Guardian, Wired, MIT Tech Review
 - **What gets in**: an article is kept when it names a tracked company or topic, *or* when its headline or standfirst is about AI in general ("Can the AI arms race be stopped?") — most AI coverage names neither.
 - **The Economist** has no AI feed, so it comes from its *latest* feed plus six section feeds (leaders, briefing, business, finance & economics, science & technology, international). It starts on 2026-04-01 (`TRACKER_START`), when the tracker itself began, so the publication counts stay comparable; remove the `since` fields for a full backfill of what the feeds hold (about a year).
 - **Pageable feeds** (FT ×2, TechCrunch, Ars Technica, MIT Tech Review) carry a `pages` URL, so **Recover missed stories** can read them back to `TRACKER_START`. NYT, The Guardian, Wired and The Verge can't be paged — their feeds only ever show the last few days.
@@ -167,6 +173,8 @@ The `.gs` files in this repo are the local source of truth. If a Google Sheet is
 
 ## Version history
 
+- **v3.39** (2026-12) — **The app catches up when you come back to it.** Each tracker downloaded its data only when the page started, but an installed app on the iPad stays open in the background for days, so coming back to it showed the news from whenever it last started. Headlines, Voices and Incidents now check again whenever they come back into view (or the window regains focus) and their copy is more than 10 minutes old. If you are at the top, the new items simply appear. If you have scrolled down, the list no longer redraws under you, and new data no longer waits unseen until the next start: a button at the bottom says "↑ 3 new stories" (posts, entries), and tapping it draws them and takes you to the top. The shared code is in the new `fresh.js`. VentureBeat is retired from Headlines: since late August its feed has answered "429 Too Many Requests" to scripts, so nothing arrived; its 17 earlier stories stay in the archive. (Re-paste `ai-bigtech-news.gs`; nothing to run.)
+- **v3.38** (2026-12) — **Saving a PDF in a new browser works on the first try.** The 🗂 PDF and Save to Arxiu buttons need the web app's link, which each browser keeps for itself. Without it, they opened Settings with an empty box, and pressing Save there closed the panel with nothing saved. Now the panel says the link is missing and where to find it, won't close until one is pasted, and saves the article you pressed as soon as you do. The paywall bookmark, until now only in the Voices panel, also appears in the Headlines ⚙️ Settings once the link is saved; both pages build it from the new shared `arxiu.js`, so it is the same bookmark as before. No script change.
 - **v3.37** (2026-12) — **DAIL's search, sent the way a browser sends it.** The v3.36 log showed what DAIL answers Apps Script at the search step: not its bot protection but Caspio's own "System error. Please contact your Caspio Bridge system administrator" page, while the same search from a Mac got its results. So `incidents.gs` now encodes the search form itself, exactly as a browser or curl does, instead of leaving that to Apps Script, and tries the search a second time after a short pause if the first one fails. If both fail, the log adds the form's address, the cookies DAIL set, and the names of the fields sent (never their values). That did it: the next run brought in all 572 DAIL cases, 571 of them with descriptions. Those descriptions run to about 300 characters, so the two-line limit cut 84% of them short; lawsuits now show their description whole (3 lines on a desktop typically, 9 at most), while AIID's summaries keep two lines. (Re-paste `incidents.gs` and run `fetchIncidents` once more.)
 - **v3.36** (2026-12) — **Finding out why DAIL turns Apps Script away.** The first v3.35 run in Apps Script stopped at DAIL's search step ("DAIL search returned no session (HTTP 200)"), just as in November: from a Mac that step answers with a redirect carrying the session id, from Google's servers with an ordinary page. There was no sign of the AWS challenge header. `incidents.gs` now also looks for the session id inside that page, and when it can't find one, the log line describes what came back (size, type, header and cookie names, telltale words such as captcha or AWS WAF, and the start of its text), so the next run shows whether DAIL is refusing the script or answering differently. (Re-paste `incidents.gs` and run `fetchIncidents` once more; a failed DAIL read doesn't count as the weekly one, so it retries.)
 - **v3.35** (2026-11) — **The lawsuits are back, with GW's blessing.** GW's Prof. Robert Brauneis, who supervises the Database of AI Litigation, wrote on 29 November that the tracker may read DAIL occasionally to stay current (it stays non-commercial and educational, and credits DAIL), and that each case's one-line description may be shown, credited to DAIL and linked to its case page. The DAIL read is on again, once a week rather than every 12 hours, and each lawsuit now shows its description with a "Description: Database of AI Litigation →" line under it, linking to the case page. If DAIL's bot protection still turns the script away, the Apps Script log says so in plain words and the page stays as it is. (Re-paste `incidents.gs` and run `fetchIncidents` once; the first run reads DAIL straight away.)
