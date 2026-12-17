@@ -182,7 +182,7 @@
       stroke-linejoin: round;
     }
 
-    /* Mobile: icon-only pills, so all four tabs fit on one row */
+    /* Mobile: icon-only pills, so all five tabs fit on one row */
     @media (max-width: 640px) {
       .site-nav { gap: 0.55rem; flex-wrap: nowrap; }
       .site-tab {
@@ -977,7 +977,7 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.40</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.41</span></div>
       <h1>AI & BigTech</h1>
       <p class="header-subtitle">Curated headlines from the world's top sources, updated hourly</p>
       <div class="header-accent"></div>
@@ -989,6 +989,10 @@
         <a class="site-tab" href="voices.html" aria-label="Voices" title="Voices">
           <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 12a2 2 0 0 0 2-2V8H8"/><path d="M14 12a2 2 0 0 0 2-2V8h-2"/></svg>
           <span class="tab-label">Voices</span>
+        </a>
+        <a class="site-tab" href="cyber.html" aria-label="Cyber" title="Cyber">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          <span class="tab-label">Cyber</span>
         </a>
         <a class="site-tab" href="incidents.html" aria-label="Incidents" title="Incidents">
           <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
@@ -2177,6 +2181,15 @@
       filterAndRender();
     }
 
+    // "#q=cyber" in the address opens the page on that search (the Cyber
+    // page links here this way)
+    function openSearchLink() {
+      const m = location.hash.match(/^#q=(.+)$/);
+      if (!m) return;
+      try { currentQuery = decodeURIComponent(m[1]).trim(); } catch (e) { return; }
+      document.getElementById('searchInput').value = currentQuery;
+    }
+
     // ── Init ─────────────────────────────────────
     loadUserTags();
 
@@ -2189,6 +2202,7 @@
     window.addEventListener('pageshow', () => {
       if (syncUrl) loadUserTags();
     });
+    openSearchLink();
     if (SHEET_CSV_URL === 'YOUR_GOOGLE_SHEET_CSV_URL_HERE') {
       loadDemo();
     } else {

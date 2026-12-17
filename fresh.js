@@ -1,4 +1,4 @@
-// ── Keeping an open page current, shared by index, voices and incidents ──
+// ── Keeping an open page current, shared by index, voices, cyber and incidents ──
 // An installed app on the iPad stays in memory for days and is never
 // reloaded, so each page's data used to stay as it was when the app last
 // started. Now the page asks for its data again whenever it comes back

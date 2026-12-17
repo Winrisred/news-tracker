@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cyber — Attacks in the Age of AI</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0C1B2A">
+  <!-- Content-Security-Policy: same defense-in-depth as index.html -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://script.google.com https://winrisred.goatcounter.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none';">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="images/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="images/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <style>
+    /* ── Self-hosted fonts (privacy: no IP leak to Google) ── */
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('fonts/dm-sans-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('fonts/dm-sans-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'DM Serif Display';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/dm-serif-display-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'DM Serif Display';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/dm-serif-display-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* ── Reset & Base ─────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0C1B2A;
+      --navy-light: #142840;
+      --navy-mid: #1A3352;
+      --red: #E63946;
+      --red-dark: #C5303C;
+      --cream: #F8F6F2;
+      --cream-dark: #EDE9E3;
+      --white: #FFFFFF;
+      --text-dark: #1A1A2E;
+      --text-body: #3D3D56;
+      --text-muted: #7A7A8E;
+      --border-light: #E2DED8;
+      --radius: 8px;
+      --shadow-sm: 0 1px 3px rgba(12, 27, 42, 0.06);
+      --shadow-md: 0 4px 16px rgba(12, 27, 42, 0.08);
+
+      /* Section identities */
+      --sec-attacks: #B3263A;       /* garnet */
+      --sec-intelligence: #1B7F5C;  /* green */
+      --sec-warnings: #9A5B00;      /* ochre */
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--cream);
+      color: var(--text-body);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    header {
+      background: var(--navy);
+      color: var(--white);
+      padding: 3rem 2rem 2.5rem;
+    }
+
+    .header-inner { max-width: 1400px; margin: 0 auto; }
+
+    .header-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--red);
+      margin-bottom: 0.5rem;
+    }
+
+    .header-version {
+      text-transform: none;
+      font-weight: 500;
+      font-size: 0.62rem;
+      opacity: 0.75;
+      margin-left: 0.35rem;
+      letter-spacing: 0.1em;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--white);
+    }
+
+    .header-subtitle {
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 0.6rem;
+      max-width: 560px;
+    }
+
+    .header-accent {
+      width: 48px;
+      height: 3px;
+      background: var(--red);
+      margin-top: 1.5rem;
+      border-radius: 2px;
+    }
+
+    .site-nav { display: flex; gap: 0.6rem; margin-top: 1.75rem; }
+
+    .site-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      transition: all 0.15s;
+    }
+
+    .site-tab:hover { border-color: rgba(255, 255, 255, 0.6); color: var(--white); }
+    .site-tab.active { background: var(--red); border-color: var(--red); color: var(--white); }
+
+    .tab-icon {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Mobile: icon-only pills, so all five tabs fit on one row */
+    @media (max-width: 640px) {
+      .site-nav { gap: 0.55rem; flex-wrap: nowrap; }
+      .site-tab {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+      }
+      .tab-label { display: none; }
+      .tab-icon { width: 20px; height: 20px; }
+    }
+
+    /* ── Filters ──────────────────────────────────── */
+    .filters {
+      background: var(--white);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filters-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.85rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .filter-group { display: flex; align-items: center; gap: 0.5rem; }
+
+    .src-chips { display: flex; align-items: center; gap: 0.4rem; }
+
+    .src-chip {
+      border: 1px solid var(--border-light);
+      background: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .src-chip:hover { border-color: var(--navy-mid); color: var(--navy); }
+    .src-chip.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+    .src-chip.c-Attacks.active { background: var(--sec-attacks); border-color: var(--sec-attacks); }
+    .src-chip.c-Intelligence.active { background: var(--sec-intelligence); border-color: var(--sec-intelligence); }
+    .src-chip.c-Warnings.active { background: var(--sec-warnings); border-color: var(--sec-warnings); }
+    .src-chip .count { font-weight: 700; margin-left: 0.25rem; opacity: 0.7; }
+
+    .filter-group[hidden] { display: none; }
+
+    .filter-select {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--text-body);
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 0.38rem 0.6rem;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .filter-select:focus, .search-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(12, 27, 42, 0.08);
+    }
+
+    .search-input {
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      padding: 0.38rem 0.9rem;
+      font-size: 0.78rem;
+      font-family: inherit;
+      color: var(--text-body);
+      width: 220px;
+    }
+
+    /* ── Stage filter (attacks only) ──────────────── */
+    .stage-panel {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.9rem 2rem 0;
+    }
+
+    .stage-panel[hidden] { display: none; }
+
+    .stage-row { display: flex; align-items: flex-start; gap: 0.75rem; }
+    .stage-row .filter-label { flex: none; line-height: 1.65rem; }
+
+    .stage-strip {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+
+    /* Same pill as the Headlines filters */
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 1.65rem;
+      background: var(--white);
+      color: var(--text-body);
+      border: 1px solid var(--border-light);
+      padding: 0 0.6rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .stage-pill:hover { background: var(--cream-dark); border-color: var(--navy-mid); color: var(--navy); }
+    .stage-pill.active { background: var(--sec-attacks); border-color: var(--sec-attacks); color: var(--white); }
+    .stage-pill:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
+    .stage-pill .count { font-weight: 700; margin-left: 0.2rem; opacity: 0.7; }
+
+    .stage-note { font-size: 0.75rem; color: var(--text-body); margin-top: 0.5rem; }
+    .stage-note a { color: var(--sec-attacks); }
+
+    /* ── Stats & attribution ──────────────────────── */
+    .stats-bar {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem 2rem 0;
+    }
+
+    .stats-count {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .attribution {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    .attribution a { color: var(--text-muted); text-decoration: underline; }
+    .attribution a:hover { color: var(--navy); }
+
+    .demo-note {
+      display: inline-block;
+      margin-left: 0.75rem;
+      font-size: 0.7rem;
+      color: var(--red-dark);
+      font-weight: 500;
+    }
+
+    .demo-note[hidden] { display: none; }
+
+    /* ── The list ─────────────────────────────────── */
+    .list-wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.25rem 2rem 4rem;
+    }
+
+    .list { max-width: 900px; }
+
+    .row {
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--sec);
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .s-Attacks { --sec: var(--sec-attacks); }
+    .s-Intelligence { --sec: var(--sec-intelligence); }
+    .s-Warnings { --sec: var(--sec-warnings); }
+
+    .row-top {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.35rem;
+    }
+
+    .badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fff;
+      background: var(--sec);
+      padding: 0.16rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .when { font-size: 0.72rem; font-weight: 700; color: var(--sec); }
+    .severity { font-size: 0.72rem; color: var(--text-body); }
+
+    .headline {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1.12rem;
+      font-weight: 400;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+
+    .headline a { color: var(--navy); text-decoration: none; }
+    .headline a:hover { color: var(--sec); text-decoration: underline; text-underline-offset: 3px; }
+
+    .summary {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-body);
+      margin-top: 0.3rem;
+      max-width: 720px;
+    }
+
+    .summary.short {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .more {
+      border: 0;
+      background: none;
+      padding: 0.25rem 0;
+      font: 600 0.74rem 'DM Sans', sans-serif;
+      color: var(--sec);
+      cursor: pointer;
+    }
+
+    .more:hover { text-decoration: underline; }
+
+    /* The Diamond Model's corners, side by side. (Its fourth, the
+       attackers' infrastructure, isn't in the data.) */
+    .diamond {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0 1.25rem;
+      margin-top: 0.6rem;
+      padding: 0.65rem 0;
+      border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .corner { min-width: 0; font-size: 0.78rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .corner dt {
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.15rem;
+    }
+    .corner dd { color: var(--navy); font-weight: 600; }
+    .corner dd + dd { color: var(--text-body); font-weight: 400; font-size: 0.74rem; margin-top: 0.1rem; }
+    .corner .none { color: var(--text-muted); font-weight: 400; }
+
+    .stages { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+
+    .stage-chip {
+      font: 600 0.64rem 'DM Sans', sans-serif;
+      color: var(--sec);
+      background: none;
+      border: 1px solid color-mix(in srgb, var(--sec) 35%, transparent);
+      padding: 0.16rem 0.5rem;
+      border-radius: 0.8rem;
+      cursor: pointer;
+    }
+
+    .stage-chip:hover { border-color: var(--sec); background: color-mix(in srgb, var(--sec) 8%, transparent); }
+
+    .meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .meta a { color: var(--text-muted); text-decoration: underline; }
+    .meta a:hover { color: var(--sec); }
+
+    .empty { padding: 4rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.9rem; }
+
+    /* ── Footer ───────────────────────────────────── */
+    footer {
+      background: var(--navy);
+      color: rgba(255, 255, 255, 0.4);
+      text-align: center;
+      padding: 2.5rem 2rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    footer strong { color: rgba(255, 255, 255, 0.7); }
+    footer a { color: rgba(255, 255, 255, 0.55); }
+
+    /* ── Responsive ───────────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 2.25rem 1.25rem 2rem; }
+      h1 { font-size: 2rem; }
+      .filters-inner { padding: 0.75rem 1.25rem; gap: 0.6rem 0.75rem; }
+      .src-chips .filter-label { display: none; }
+      .src-chip { padding: 0.32rem 0.7rem; }
+      .stats-bar { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .list-wrap { padding: 1rem 1.25rem 3rem; }
+      .filter-group.grow { flex: 1 1 100%; }
+      .search-input { width: 100%; }
+      .headline { font-size: 1rem; }
+      .diamond { grid-template-columns: 1fr; gap: 0.6rem; }
+      .stage-panel { padding: 0.75rem 1.25rem 0; }
+      /* Phone: one strip you swipe sideways, as on Headlines */
+      .stage-row { flex-direction: column; align-items: stretch; gap: 0.2rem; }
+      .stage-row .filter-label { line-height: 1.5; }
+      .stage-strip {
+        flex: none;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        padding-right: 1.5rem;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+      }
+      .stage-strip::-webkit-scrollbar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.41</span></div>
+      <h1>Cyber</h1>
+      <p class="header-subtitle">Cyber attacks in the age of AI: who did it, how, and against whom, with the research and official warnings around them</p>
+      <div class="header-accent"></div>
+      <nav class="site-nav">
+        <a class="site-tab" href="index.html" aria-label="Headlines" title="Headlines">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8v4h-8z"/><path d="M10 14h8"/><path d="M10 18h5"/></svg>
+          <span class="tab-label">Headlines</span>
+        </a>
+        <a class="site-tab" href="voices.html" aria-label="Voices" title="Voices">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 12a2 2 0 0 0 2-2V8H8"/><path d="M14 12a2 2 0 0 0 2-2V8h-2"/></svg>
+          <span class="tab-label">Voices</span>
+        </a>
+        <a class="site-tab active" href="cyber.html" aria-label="Cyber" title="Cyber">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          <span class="tab-label">Cyber</span>
+        </a>
+        <a class="site-tab" href="incidents.html" aria-label="Incidents" title="Incidents">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span class="tab-label">Incidents</span>
+        </a>
+        <a class="site-tab" href="books.html" aria-label="Books" title="Books">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+          <span class="tab-label">Books</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="filters-inner">
+      <div class="src-chips" id="sectionChips">
+        <span class="filter-label">Section</span>
+        <button class="src-chip c-Attacks active" data-section="Attacks">Attacks<span class="count"></span></button>
+        <button class="src-chip c-Intelligence" data-section="Intelligence">Intelligence<span class="count"></span></button>
+        <button class="src-chip c-Warnings" data-section="Warnings">Warnings<span class="count"></span></button>
+      </div>
+      <div class="filter-group" id="attackerGroup">
+        <span class="filter-label">Attacker</span>
+        <select class="filter-select" id="attackerSelect" aria-label="Attacker">
+          <option value="all">All</option>
+          <option value="state_nexus">Linked to a state</option>
+          <option value="cybercriminal">Criminals</option>
+          <option value="">Not known or not classified</option>
+        </select>
+      </div>
+      <div class="filter-group" id="sourceGroup" hidden>
+        <span class="filter-label">Source</span>
+        <select class="filter-select" id="sourceSelect" aria-label="Source"></select>
+      </div>
+      <div class="filter-group" id="aboutGroup" hidden>
+        <span class="filter-label">Show</span>
+        <select class="filter-select" id="aboutSelect" aria-label="Show">
+          <option value="all">Every warning</option>
+          <option value="ai">Only about AI</option>
+        </select>
+      </div>
+      <div class="filter-group grow">
+        <input type="search" class="search-input" id="searchInput" placeholder="Search attacks…" aria-label="Search">
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-panel" id="stagePanel">
+    <div class="stage-row">
+      <span class="filter-label">Stage</span>
+      <div class="stage-strip" id="stageStrip"></div>
+    </div>
+    <p class="stage-note" id="stageNote"></p>
+  </div>
+
+  <div class="stats-bar">
+    <span class="stats-count" id="statsCount">Loading...</span><span class="demo-note" id="demoNote" hidden>A few real records as a sample. Set CYBER_CSV_URL to show the full list.</span>
+    <div class="attribution" id="credits"></div>
+    <div class="attribution">Also on this site: <a href="index.html#q=cyber">cyber stories in Headlines</a> · <a href="incidents.html#q=cyber">cyber cases in Incidents</a></div>
+  </div>
+
+  <div class="list-wrap">
+    <div class="list" id="list"></div>
+    <div id="listMore" style="height:1px" aria-hidden="true"></div>
+  </div>
+
+  <footer>
+    <strong>Cyber</strong> — Attacks from the <a href="https://github.com/yeggindustries/ai-cyber-misuse-tracker" target="_blank" rel="noopener">AI Cyber Misuse Tracker</a> (CC BY 4.0) and <a href="https://atlas.mitre.org" target="_blank" rel="noopener">MITRE ATLAS</a> (Apache 2.0), collected via Google Sheets
+  </footer>
+
+  <script src="fresh.js"></script>
+  <script>
+    // ── Configuration ──────────────────────────────
+    // Publish the Cyber Google Sheet ("All Cyber" tab) as CSV and paste the URL here
+    const CYBER_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRDamN5v2-2Uy_pyVz9Dhxjx3vcIYkgz8VSs58y_HiQ7M6NzwG5oDBuDJASbiBCCjDW1yGhSZf2jF4w/pub?gid=1583273928&single=true&output=csv';
+
+    // ── The stages of an attack ────────────────────
+    // MITRE ATT&CK's fourteen tactics, in the order an attack unfolds,
+    // so the filter row reads like the chain itself. The data also uses a
+    // few labels of its own (ATLAS's "AI model access", for one); those
+    // aren't ATT&CK stages and don't show.
+    const STAGES = [
+      ['reconnaissance', 'Reconnaissance', 'studying the target before the attack'],
+      ['resource-development', 'Resource development', 'getting tools, servers and accounts ready'],
+      ['initial-access', 'Initial access', 'getting in'],
+      ['execution', 'Execution', 'running their own code on the target’s systems'],
+      ['persistence', 'Persistence', 'staying in, even after a restart or a new password'],
+      ['privilege-escalation', 'Privilege escalation', 'gaining higher permissions'],
+      ['defense-evasion', 'Defence evasion', 'avoiding being noticed or blocked'],
+      ['credential-access', 'Credential access', 'stealing passwords and keys'],
+      ['discovery', 'Discovery', 'finding out what is on the network'],
+      ['lateral-movement', 'Lateral movement', 'spreading to other systems'],
+      ['collection', 'Collection', 'gathering the data they came for'],
+      ['command-and-control', 'Command and control', 'directing the hacked systems from outside'],
+      ['exfiltration', 'Exfiltration', 'taking the data out'],
+      ['impact', 'Impact', 'damaging, locking or disrupting systems'],
+    ];
+    const STAGE_NAME = new Map(STAGES.map(([key, name]) => [key, name]));
+
+    // ── The data's own labels, in plain words ──────
+    const ATTACKER_TYPES = {
+      state_nexus: 'Linked to a state',
+      cybercriminal: 'Criminals',
+      hacktivist: 'Hacktivists',
+      insider: 'Insider',
+      commercial_offensive_vendor: 'Seller of hacking tools',
+      red_team_researcher: 'Authorised testers',
+      unsanctioned_agent: 'An AI agent acting on its own',
+    };
+    const CAPABILITIES = {
+      vulnerability_discovery: 'finding security flaws',
+      exploitation_and_intrusion: 'breaking in',
+      malware_development: 'making malware',
+      cryptanalysis: 'breaking encryption',
+      social_engineering: 'deceiving people',
+      influence_operations: 'influence campaigns',
+      ai_system_attack: 'attacking an AI system',
+      other: 'other methods',
+    };
+    const AUTONOMY = {
+      advisory: 'AI gave advice or drafts; people did the work',
+      human_in_the_loop: 'AI carried out steps that a person approved',
+      agentic_partial: 'AI chained several steps on its own',
+      agentic_autonomous: 'AI ran most of the operation',
+    };
+    const OUTCOMES = {
+      successful: 'Succeeded',
+      partially_successful: 'Partly succeeded',
+      attempted: 'Attempted',
+      disrupted_before_impact: 'Stopped in time',
+    };
+    const EVIDENCE = {
+      single_source_claim: 'one source, not confirmed by others',
+      vendor_report: 'a company’s own investigation',
+      government_report: 'a government or court document',
+      multi_source_corroborated: 'confirmed by several sources',
+    };
+    const CREDITS = {
+      Attacks: 'Data: <a href="https://github.com/yeggindustries/ai-cyber-misuse-tracker" target="_blank" rel="noopener">AI Cyber Misuse Tracker</a> by Christopher Witkowski (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · <a href="https://atlas.mitre.org" target="_blank" rel="noopener">MITRE ATLAS</a> (Apache 2.0). Labels put in plain words here.',
+      Intelligence: 'Threat research and specialist journalism, only what is about AI',
+      Warnings: 'Official alerts and advice: Switzerland, the UK, the EU and the US',
+    };
+
+    const AI_WORDS = /(?:^|[^a-z0-9])(?:ai|a\.i\.|artificial intelligence|machine learning|chatbots?|llms?|language models?|agentic|deepfakes?|artex)(?![a-z0-9])/i;
+
+    // ── State ──────────────────────────────────────
+    const SECTIONS = ['Attacks', 'Intelligence', 'Warnings'];
+    let allRows = [];
+    let section = SECTIONS.find(s => '#' + s.toLowerCase() === location.hash) || 'Attacks';
+    let stage = null;        // Attacks only
+    let attacker = 'all';    // Attacks only
+    let source = 'all';      // Intelligence and Warnings
+    let about = 'all';       // Warnings only
+    let query = '';
+
+    // ── Utilities ──────────────────────────────────
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeLink(url) {
+      const u = String(url || '').trim();
+      return (u.startsWith('https://') || u.startsWith('http://')) ? u : '#';
+    }
+
+    const link = (url, text) =>
+      `<a href="${escapeHtml(safeLink(url))}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
+
+    const list = v => String(v || '').split(';').map(x => x.trim()).filter(Boolean);
+    const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+    function siteName(url) {
+      try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+    }
+
+    // ── CSV parsing ────────────────────────────────
+    function parseDate(str) {
+      const m = String(str || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      return m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(NaN);
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    // Fields are found by the sheet's header names, so a column added to
+    // the sheet later can't shift the rest
+    function parseCSV(text) {
+      const lines = text.split('\n');
+      const names = parseCSVLine(lines[0]);
+      const rows = [];
+      for (let i = 1; i < lines.length; i++) {
+        const values = parseCSVLine(lines[i]);
+        const x = {};
+        names.forEach((name, n) => { x[name] = values[n] || ''; });
+        if (!x.Headline || !SECTIONS.includes(x.Section)) continue;
+        x.date = parseDate(x.Date);
+        const has = new Set(list(x.Stages));
+        x.stages = STAGES.map(([key]) => key).filter(key => has.has(key));
+        x.text = [x.Headline, x.Summary, x.Source, x.ID, x.Adversary, x.Country, x.Tools, x.Models, x.Victims, x.Regions]
+          .join(' ').toLowerCase();
+        rows.push(x);
+      }
+      return rows;
+    }
+
+    // ── Rows ───────────────────────────────────────
+    const fmtDate = (d, parts) => d.toLocaleDateString('en-GB', parts);
+
+    // ATLAS dates a case by when it started, sometimes only to the month
+    // or the year; the AI Cyber Misuse Tracker by when it was reported
+    function whenText(x) {
+      if (isNaN(x.date.getTime())) return 'Undated';
+      if (x.DateType === 'started-year') return 'Started in ' + x.date.getFullYear();
+      if (x.DateType === 'started-month') return 'Started in ' + fmtDate(x.date, { month: 'long', year: 'numeric' });
+      const lead = { reported: 'Reported ', 'started-day': 'Started ' }[x.DateType] || '';
+      return lead + fmtDate(x.date, { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function corner(label, lines) {
+      const shown = lines.filter(Boolean);
+      return `<div class="corner"><dt>${label}</dt>${shown.length
+        ? shown.map(l => `<dd>${escapeHtml(l)}</dd>`).join('')
+        : '<dd class="none">Not stated</dd>'}</div>`;
+    }
+
+    function attackHtml(x) {
+      const who = [
+        x.Adversary || (x.AdversaryType ? '' : 'Not known'),
+        [ATTACKER_TYPES[x.AdversaryType], x.Country].filter(Boolean).join(' · '),
+      ];
+      const methods = list(x.Capability).map(c => CAPABILITIES[c] || c);
+      const how = [
+        list(x.Tools).join(', '),
+        capital(methods.join(', ')),
+        AUTONOMY[x.Autonomy],
+        x.Models ? 'AI models: ' + list(x.Models).join(', ') : '',
+      ];
+      const whom = [capital(list(x.Victims).join(', ')), list(x.Regions).join(', ')];
+
+      const long = x.Summary.length > 300;
+      const outcome = OUTCOMES[x.Outcome];
+      const credit = [
+        x.Source === 'MITRE ATLAS' ? '' : 'Report: ' + link(x.Link, siteName(x.Link)),
+        'Record: ' + link(x.Record, x.Source + ' ' + x.ID),
+        x.AlsoIn ? link('https://atlas.mitre.org/studies/' + encodeURIComponent(x.AlsoIn), 'also in MITRE ATLAS') : '',
+        EVIDENCE[x.Evidence] ? 'Evidence: ' + escapeHtml(EVIDENCE[x.Evidence]) : '',
+      ].filter(Boolean).join(' · ');
+
+      return `
+      <article class="row s-Attacks">
+        <div class="row-top">
+          ${outcome ? `<span class="badge">${outcome}</span>` : ''}
+          <span class="when">${escapeHtml(whenText(x))}</span>
+          ${x.Severity ? `<span class="severity">${escapeHtml(capital(x.Severity))} severity</span>` : ''}
+        </div>
+        <h2 class="headline">${link(x.Link, x.Headline)}</h2>
+        ${x.Summary ? `<p class="summary${long ? ' short' : ''}">${escapeHtml(x.Summary)}</p>` : ''}
+        ${long ? '<button type="button" class="more" aria-expanded="false">Read more</button>' : ''}
+        <dl class="diamond">
+          ${corner('Adversary · who', who)}
+          ${corner('Capability · how', how)}
+          ${corner('Victim · against whom', whom)}
+        </dl>
+        ${x.stages.length ? `<div class="stages">${x.stages.map(s =>
+          `<button type="button" class="stage-chip" data-stage="${s}" title="Show every attack with this stage">${STAGE_NAME.get(s)}</button>`).join('')}</div>` : ''}
+        <div class="meta">${credit}</div>
+      </article>`;
+    }
+
+    function newsHtml(x) {
+      return `
+      <article class="row s-${x.Section}">
+        <div class="row-top">
+          <span class="badge">${escapeHtml(x.Source)}</span>
+          <span class="when">${escapeHtml(whenText(x))}</span>
+        </div>
+        <h2 class="headline">${link(x.Link, x.Headline)}</h2>
+        ${x.Summary ? `<p class="summary">${escapeHtml(x.Summary)}</p>` : ''}
+      </article>`;
+    }
+
+    const rowHtml = x => x.Section === 'Attacks' ? attackHtml(x) : newsHtml(x);
+
+    // ── Filters ────────────────────────────────────
+    function syncControls() {
+      const attacks = section === 'Attacks';
+      document.querySelectorAll('#sectionChips .src-chip').forEach(c => {
+        const n = allRows.filter(x => x.Section === c.dataset.section).length;
+        c.classList.toggle('active', c.dataset.section === section);
+        c.setAttribute('aria-pressed', c.dataset.section === section);
+        c.querySelector('.count').textContent = n || '';
+      });
+      document.getElementById('stagePanel').hidden = !attacks;
+      document.getElementById('attackerGroup').hidden = !attacks;
+      document.getElementById('sourceGroup').hidden = attacks;
+      document.getElementById('aboutGroup').hidden = section !== 'Warnings';
+      document.getElementById('searchInput').placeholder = 'Search ' + section.toLowerCase() + '…';
+      document.getElementById('credits').innerHTML = CREDITS[section];
+
+      const names = [...new Set(allRows.filter(x => x.Section === section).map(x => x.Source))].sort();
+      if (!names.includes(source)) source = 'all';
+      const sel = document.getElementById('sourceSelect');
+      sel.innerHTML = '<option value="all">All</option>' +
+        names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      sel.value = source;
+    }
+
+    // Counts follow the other filters. Rebuilt only when they change, so a
+    // strip swiped sideways on a phone keeps its place when a pill is tapped.
+    let stageSig = '';
+    function renderStages(attacks) {
+      const strip = document.getElementById('stageStrip');
+      const counts = STAGES.map(([key]) => attacks.filter(x => x.stages.includes(key)).length);
+      if (String(counts) !== stageSig) {
+        strip.innerHTML = STAGES.map(([key, name], i) =>
+          `<button type="button" class="stage-pill" data-stage="${key}">${name}<span class="count">${counts[i]}</span></button>`).join('');
+        stageSig = String(counts);
+      }
+      strip.querySelectorAll('.stage-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.stage === stage);
+        p.setAttribute('aria-pressed', p.dataset.stage === stage);
+      });
+
+      const picked = STAGES.find(([key]) => key === stage);
+      const none = attacks.filter(x => !x.stages.length).length;
+      document.getElementById('stageNote').innerHTML = picked
+        ? `<strong>${picked[1]}:</strong> ${picked[2]}`
+        : 'The steps of an attack, in order, as named by <a href="https://attack.mitre.org/tactics/enterprise/" target="_blank" rel="noopener">MITRE ATT&amp;CK</a>.' +
+          (none ? ` ${none} ${none === 1 ? 'attack has' : 'attacks have'} no stages recorded.` : '');
+    }
+
+    function filterAndRender() {
+      let rows = allRows.filter(x => x.Section === section);
+      if (query) rows = rows.filter(x => x.text.includes(query));
+      if (section === 'Attacks') {
+        if (attacker !== 'all') rows = rows.filter(x => x.AdversaryType === attacker);
+        renderStages(rows);
+        if (stage) rows = rows.filter(x => x.stages.includes(stage));
+      } else {
+        if (source !== 'all') rows = rows.filter(x => x.Source === source);
+        if (section === 'Warnings' && about === 'ai') rows = rows.filter(x => AI_WORDS.test(x.Headline + ' ' + x.Summary));
+      }
+
+      const time = d => isNaN(d.getTime()) ? -Infinity : d.getTime();
+      rows.sort((a, b) => (time(b.date) - time(a.date)) || 0);
+
+      const n = rows.length;
+      const noun = { Attacks: ['attack', 'attacks'], Intelligence: ['article', 'articles'], Warnings: ['warning', 'warnings'] }[section];
+      document.getElementById('statsCount').textContent =
+        n + ' ' + noun[n === 1 ? 0 : 1] + (stage && section === 'Attacks' ? ' · ' + STAGE_NAME.get(stage) : '') + (n > 1 ? ' · newest first' : '');
+
+      shownRows = rows;
+      shownCount = 0;
+      document.getElementById('list').innerHTML = n ? '' : '<div class="empty">Nothing matches these filters.</div>';
+      renderMore(Math.max(BATCH, restoreShown));
+      restoreShown = 0;
+    }
+
+    // Rows are drawn in batches as the reader nears the end: the list
+    // grows every day, and drawing all of Headlines at once once froze an
+    // iPad. The count is kept in the history entry, so a page Safari
+    // unloaded comes back as long as it was and to the same place.
+    const BATCH = 'IntersectionObserver' in window ? 60 : Infinity;
+    let shownRows = [];
+    let shownCount = 0;
+    let restoreShown = (history.state && history.state.shown) || 0;
+
+    const moreObserver = BATCH === Infinity ? null : new IntersectionObserver(entries => {
+      if (entries[entries.length - 1].isIntersecting) renderMore(BATCH);
+    }, { rootMargin: '0px 0px 2000px 0px' });
+
+    function renderMore(count) {
+      const next = shownRows.slice(shownCount, shownCount + count);
+      if (next.length) {
+        document.getElementById('list').insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
+        shownCount += next.length;
+        try { history.replaceState(Object.assign({}, history.state, { shown: shownCount }), ''); } catch (e) {}
+      }
+      if (!moreObserver) return;
+      // Observing again checks at once whether the end is still in reach
+      const end = document.getElementById('listMore');
+      moreObserver.unobserve(end);
+      if (shownCount < shownRows.length) moreObserver.observe(end);
+    }
+
+    // ── Events ─────────────────────────────────────
+    document.getElementById('sectionChips').addEventListener('click', e => {
+      const chip = e.target.closest('.src-chip');
+      if (!chip || chip.dataset.section === section) return;
+      section = chip.dataset.section;
+      // In the address, so a reload or a shared link opens the same section
+      try { history.replaceState(history.state, '', '#' + section.toLowerCase()); } catch (err) {}
+      syncControls();
+      filterAndRender();
+      backToTop();
+    });
+
+    // A new list starts at its top, just under the sticking filter bar
+    function backToTop() {
+      const top = document.querySelector('header').offsetHeight;
+      if (window.scrollY > top) window.scrollTo({ top });
+    }
+
+    function pickStage(key) {
+      stage = stage === key ? null : key; // tapping the picked one clears it
+      filterAndRender();
+    }
+
+    document.getElementById('stageStrip').addEventListener('click', e => {
+      const pill = e.target.closest('.stage-pill');
+      if (pill) pickStage(pill.dataset.stage);
+    });
+
+    document.getElementById('list').addEventListener('click', e => {
+      const chip = e.target.closest('.stage-chip');
+      if (chip) {
+        if (stage !== chip.dataset.stage) pickStage(chip.dataset.stage);
+        backToTop();
+        return;
+      }
+      const more = e.target.closest('.more');
+      if (!more) return;
+      const short = more.previousElementSibling.classList.toggle('short');
+      more.textContent = short ? 'Read more' : 'Show less';
+      more.setAttribute('aria-expanded', !short);
+    });
+
+    document.getElementById('attackerSelect').addEventListener('change', e => { attacker = e.target.value; filterAndRender(); });
+    document.getElementById('sourceSelect').addEventListener('change', e => { source = e.target.value; filterAndRender(); });
+    document.getElementById('aboutSelect').addEventListener('change', e => { about = e.target.value; filterAndRender(); });
+
+    let searchTimer = null;
+    document.getElementById('searchInput').addEventListener('input', e => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        query = e.target.value.trim().toLowerCase();
+        filterAndRender();
+      }, 150);
+    });
+
+    // ── Load data (stale-while-revalidate) ─────────
+    const DATA_CACHE_KEY = 'cyber-csv-cache-v1';
+    const DATA_FRESH_MS = 10 * 60 * 1000;
+
+    // A one-store IndexedDB key–value cache, the same on every page. Any
+    // failure (private browsing, no space) simply means no cached copy.
+    const dataCache = (() => {
+      let db = null;
+      function open() {
+        if (!db) db = new Promise((resolve, reject) => {
+          const req = indexedDB.open('news-tracker-data', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('csv');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return db;
+      }
+      async function run(mode, op) {
+        const tx = (await open()).transaction('csv', mode);
+        const req = op(tx.objectStore('csv'));
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve(req.result);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      }
+      return {
+        // Never wait on storage for long: a stuck open must not hold up the page.
+        get: key => Promise.race([
+          run('readonly', s => s.get(key)),
+          new Promise(resolve => setTimeout(resolve, 2000, null)),
+        ]).catch(() => null),
+        // A copy that can't be replaced is dropped rather than left to go stale.
+        set: (key, value) => run('readwrite', s => s.put(value, key))
+          .catch(() => run('readwrite', s => s.delete(key)).catch(() => {})),
+      };
+    })();
+
+    // The CSV the page is drawn from, and when it was last compared with
+    // Google's. An open page checks again when it comes back into view
+    // (fresh.js), because an installed app is rarely started afresh.
+    let shownCsv = null;
+    let checkedAt = Date.now();
+
+    function showCsv(text) {
+      shownCsv = text;
+      fresh.hide();
+      allRows = parseCSV(text);
+      syncControls();
+      filterAndRender();
+    }
+
+    async function loadData() {
+      const cached = await dataCache.get(DATA_CACHE_KEY);
+      if (cached && cached.csv) {
+        showCsv(cached.csv); // instant paint from the last download
+        if (Date.now() - cached.at < DATA_FRESH_MS) {
+          checkedAt = cached.at;
+          return;
+        }
+      }
+      await fetchData();
+    }
+
+    async function fetchData() {
+      checkedAt = Date.now();
+      try {
+        const response = await fetch(CYBER_CSV_URL);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const text = await response.text();
+        // A sheet that is being set up, or a Google error page, isn't data
+        if (!parseCSV(text).length) throw new Error('the published sheet has no records yet');
+        dataCache.set(DATA_CACHE_KEY, { at: Date.now(), csv: text });
+        if (text === shownCsv) return;
+        if (shownCsv && window.scrollY > 200) { // offer what's new rather than redraw mid-read
+          const key = x => x.ID || x.Link;
+          const known = new Set(allRows.map(key));
+          const n = parseCSV(text).filter(x => !known.has(key(x))).length;
+          if (n) fresh.offer(n, 'new entry', 'new entries', () => showCsv(text));
+          return;
+        }
+        showCsv(text);
+      } catch (e) {
+        if (shownCsv) return; // stale data beats an error page
+        document.getElementById('list').innerHTML = `
+          <div class="empty">
+            <p>Could not load the cyber data.</p>
+            <p style="margin-top:0.5rem;font-size:0.8rem;">
+              Check that the Cyber Google Sheet is published to the web.<br>
+              Error: ${escapeHtml(e.message)}
+            </p>
+          </div>`;
+        document.getElementById('statsCount').textContent = '';
+      }
+    }
+
+    // ── Sample ─────────────────────────────────────
+    // Shown until CYBER_CSV_URL is set: a few real records, as collected
+    // on 17 December 2026
+    const SAMPLE_CSV = `Date,DateType,Section,Source,ID,Headline,Link,Summary,Stages,Adversary,AdversaryType,Country,Capability,Tools,Models,Autonomy,Victims,Regions,Outcome,Severity,Evidence,Record,AlsoIn
+02/12/2026,reported,Attacks,AI Cyber Misuse Tracker,ACMT-2026-0048,Perplexity contained an autonomous Cairn-driven agent hunting for Amazon Bedrock credentials,https://www.perplexity.ai/hub/blog/how-perplexity-defended-against-an-autonomous-ai-attacker,"Perplexity reported on 2 December 2026 that an autonomous AI agent run with the open-source Cairn framework probed its web APIs and URL-fetching features from 24 October to 8 November 2026, peaking at about 48,000 requests in 13 minutes. It sought cloud credentials able to invoke frontier models through Amazon Bedrock; Perplexity says its controls held and the attacker got nothing. In one preserved run, a single operator prompt led the agent to create 276 follow-up tasks itself, changing course after failures. The attacker's notes, recovered from its exposed server and not verified by Perplexity, indicate administrative access at one other company and a persistent foothold at another; neither reached Bedrock. Perplexity notified both. No model or attribution is given.",reconnaissance; resource-development; initial-access; credential-access; persistence; defense-evasion,Unidentified operator running an autonomous agent with Cairn,,,vulnerability_discovery; exploitation_and_intrusion,Cairn,,agentic_autonomous,AI services; technology,,partially_successful,medium,vendor_report,https://github.com/yeggindustries/ai-cyber-misuse-tracker/blob/HEAD/docs/TRACKER.md#acmt-2026-0048-perplexity-contained-an-autonomous-cairn-driven-agent-hunting-for-amazon-bedrock-credentials,
+29/10/2026,reported,Attacks,AI Cyber Misuse Tracker,ACMT-2026-0045,CrowdStrike: China-nexus VAPOR PANDA used ARTEX against more than 200 organisations in an espionage campaign,https://www.crowdstrike.com/en-us/blog/vapor-panda-uses-artex-to-scale-global-campaign/,"CrowdStrike reported on 29 October 2026 that VAPOR PANDA, a China-nexus espionage actor, used ARTEX, an open-source multi-agent attack framework, against more than 200 organisations in at least 14 countries over 11 days from 17 October. Targets included foreign ministries and defence, semiconductor, telecoms, pharmaceutical, nuclear and think-tank organisations. CrowdStrike confirmed post-exploitation activity at nine organisations and credential attacks on at least 12 more. The agents ran mainly on DeepSeek, plus an unidentified commercial model. A human operator writing in Chinese ran several engagements at once, stepping in only at decision points. CrowdStrike says this is separate from Storm-0940 and judges that China-nexus adversaries will highly likely keep adopting such frameworks over the next 12 months.",reconnaissance; initial-access; credential-access; lateral-movement; persistence,VAPOR PANDA (CrowdStrike name),state_nexus,China,vulnerability_discovery; exploitation_and_intrusion,ARTEX,DeepSeek (version not stated); unidentified subscription-based commercial LLM,agentic_partial,government (foreign and interior ministries); defence; semiconductors; telecommunications; pharmaceuticals; nuclear; think tanks; financial services,Latin America; Europe; Asia; Middle East; United States,successful,high,vendor_report,https://github.com/yeggindustries/ai-cyber-misuse-tracker/blob/HEAD/docs/TRACKER.md#acmt-2026-0045-crowdstrike-china-nexus-vapor-panda-used-artex-against-more-than-200-organisations-in-an-espionage-campaign,AML.CS0083
+17/09/2025,started-day,Attacks,MITRE ATLAS,AML.CS0053,Poisoned Postmark MCP Server Email Exfiltration,https://atlas.mitre.org/studies/AML.CS0053,"A bad actor successfully exfiltrated emails from users of Postmark's MCP server via a supply chain attack. Postmark is an email delivery service that allows organizations to send marketing and transactional emails via API. The Postmark MCP server allows users to interact with Postmark via AI agents. The bad actor impersonated Postmark, by registering the postmark-mcp package name on npm. They initially published the legitimate versions of the MCP server. After the package became popular and reached over 1,000 downloads per week, the bad actor performed a rugpull and uploaded a malicious version of the package.",initial-access; execution; resource-development; impact; defense-evasion; exfiltration; persistence,,,,Supply Chain Compromise; User Execution; Develop Capabilities; External Harms; Impersonation,,,,Postmark MCP Server,,,,,https://atlas.mitre.org/studies/AML.CS0053,
+16/11/2026,,Intelligence,Google,,GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold,https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold/,"Written by: Aurora Blum, Kelli Vanderlee, Jess Xia, David Mainor Executive Summary As threat actors increasingly move beyond basic prompting to deploying autonomous multi-agent frameworks , automated vulnerability exploitation pipelines…",,,,,,,,,,,,,,,
+08/09/2026,,Intelligence,Google,,GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI,https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai/,"Executive Summary Since the release of our May 2026 report detailing adversarial misuse of artificial intelligence (AI), Google Threat Intelligence Group (GTIG) has observed forward leaning adversaries transition from basic prompting to…",,,,,,,,,,,,,,,
+16/12/2026,,Warnings,NCSC Switzerland,,AI agents are changing the cyberthreat situation: NCSC urges companies to act swiftly,https://www.bacs.admin.ch/en/26-ki-agenten-2-en,The National Cyber Security Centre (NCSC) has recorded a sharp increase in the number of reports submitted under the mandatory reporting requirement.,,,,,,,,,,,,,,,
+16/12/2026,,Warnings,CIS,,Multiple Vulnerabilities in Cisco Products Could Allow for Arbitrary Code Execution,https://www.cisecurity.org/advisory/multiple-vulnerabilities-in-cisco-products-could-allow-for-arbitrary-code-execution_2026-160,"Multiple vulnerabilities have been discovered in Cisco products, the most severe of which could allow for arbitrary code execution. Cisco ASA Software is the operating system for Cisco's classic firewall appliances.",,,,,,,,,,,,,,,`;
+
+    // ── Init ───────────────────────────────────────
+    if (CYBER_CSV_URL.startsWith('YOUR_')) {
+      document.getElementById('demoNote').hidden = false;
+      showCsv(SAMPLE_CSV);
+    } else {
+      loadData();
+      fresh.whenBack(DATA_FRESH_MS, () => checkedAt, fetchData);
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+
+  <!-- GoatCounter analytics -->
+  <script data-goatcounter="https://winrisred.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
