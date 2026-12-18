@@ -1,4 +1,4 @@
-const CACHE_NAME = 'news-tracker-v15';
+const CACHE_NAME = 'news-tracker-v16';
 
 // Install — cache core assets
 self.addEventListener('install', event => {
@@ -11,6 +11,7 @@ self.addEventListener('install', event => {
         cache.add('/news-tracker/voices.html'),
         cache.add('/news-tracker/cyber.html'),
         cache.add('/news-tracker/incidents.html'),
+        cache.add('/news-tracker/lawsuits.html'),
         cache.add('/news-tracker/books.html'),
         cache.add('/news-tracker/manifest.json'),
         cache.add('/news-tracker/images/favicon-192.png')

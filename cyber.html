@@ -168,8 +168,9 @@
       stroke-linejoin: round;
     }
 
-    /* Mobile: icon-only pills, so all five tabs fit on one row */
-    @media (max-width: 640px) {
+    /* Phones and small tablets: icon-only pills, so all six tabs fit on
+       one row (with their names they need about 740 px) */
+    @media (max-width: 767px) {
       .site-nav { gap: 0.55rem; flex-wrap: nowrap; }
       .site-tab {
         width: 44px;
@@ -180,6 +181,12 @@
       }
       .tab-label { display: none; }
       .tab-icon { width: 20px; height: 20px; }
+    }
+
+    /* Six tabs on the narrowest phones (320 px): a little smaller */
+    @media (max-width: 359px) {
+      .site-nav { gap: 0.4rem; }
+      .site-tab { width: 40px; height: 40px; }
     }
 
     /* ── Filters ──────────────────────────────────── */
@@ -518,7 +525,7 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.41</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.43</span></div>
       <h1>Cyber</h1>
       <p class="header-subtitle">Cyber attacks in the age of AI: who did it, how, and against whom, with the research and official warnings around them</p>
       <div class="header-accent"></div>
@@ -538,6 +545,10 @@
         <a class="site-tab" href="incidents.html" aria-label="Incidents" title="Incidents">
           <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
           <span class="tab-label">Incidents</span>
+        </a>
+        <a class="site-tab" href="lawsuits.html" aria-label="Lawsuits" title="Lawsuits">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span class="tab-label">Lawsuits</span>
         </a>
         <a class="site-tab" href="books.html" aria-label="Books" title="Books">
           <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>

@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lawsuits — AI in Court</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0C1B2A">
+  <!-- Content-Security-Policy: same defense-in-depth as index.html -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://gc.zgo.at; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com https://script.google.com https://winrisred.goatcounter.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none';">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="images/favicon-96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="images/favicon-48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <style>
+    /* ── Self-hosted fonts (privacy: no IP leak to Google) ── */
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('fonts/dm-sans-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'DM Sans';
+      font-style: normal;
+      font-weight: 300 700;
+      font-display: swap;
+      src: url('fonts/dm-sans-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'DM Serif Display';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/dm-serif-display-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'DM Serif Display';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('fonts/dm-serif-display-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    /* ── Reset & Base ─────────────────────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --navy: #0C1B2A;
+      --navy-light: #142840;
+      --navy-mid: #1A3352;
+      --red: #E63946;
+      --red-dark: #C5303C;
+      --cream: #F8F6F2;
+      --cream-dark: #EDE9E3;
+      --white: #FFFFFF;
+      --text-dark: #1A1A2E;
+      --text-body: #3D3D56;
+      --text-muted: #7A7A8E;
+      --border-light: #E2DED8;
+      --radius: 8px;
+      --shadow-sm: 0 1px 3px rgba(12, 27, 42, 0.06);
+      --shadow-md: 0 4px 16px rgba(12, 27, 42, 0.08);
+
+      /* Source identities — deliberately distinct */
+      --src-dail: #6B3A7D;     /* plum — the court docket, as on Incidents before */
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--cream);
+      color: var(--text-body);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    header {
+      background: var(--navy);
+      color: var(--white);
+      padding: 3rem 2rem 2.5rem;
+    }
+
+    .header-inner { max-width: 1400px; margin: 0 auto; }
+
+    .header-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--red);
+      margin-bottom: 0.5rem;
+    }
+
+    .header-version {
+      text-transform: none;
+      font-weight: 500;
+      font-size: 0.62rem;
+      opacity: 0.75;
+      margin-left: 0.35rem;
+      letter-spacing: 0.1em;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 2.6rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--white);
+    }
+
+    .header-subtitle {
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 0.6rem;
+      max-width: 560px;
+    }
+
+    .header-accent {
+      width: 48px;
+      height: 3px;
+      background: var(--red);
+      margin-top: 1.5rem;
+      border-radius: 2px;
+    }
+
+    .site-nav { display: flex; gap: 0.6rem; margin-top: 1.75rem; }
+
+    .site-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 1.1rem;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      transition: all 0.15s;
+    }
+
+    .site-tab:hover { border-color: rgba(255, 255, 255, 0.6); color: var(--white); }
+    .site-tab.active { background: var(--red); border-color: var(--red); color: var(--white); }
+
+    .tab-icon {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Phones and small tablets: icon-only pills, so all six tabs fit on
+       one row (with their names they need about 740 px) */
+    @media (max-width: 767px) {
+      .site-nav { gap: 0.55rem; flex-wrap: nowrap; }
+      .site-tab {
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+      }
+      .tab-label { display: none; }
+      .tab-icon { width: 20px; height: 20px; }
+    }
+
+    /* Six tabs on the narrowest phones (320 px): a little smaller */
+    @media (max-width: 359px) {
+      .site-nav { gap: 0.4rem; }
+      .site-tab { width: 40px; height: 40px; }
+    }
+
+    /* ── Filters ──────────────────────────────────── */
+    .filters {
+      background: var(--white);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filters-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.85rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .filter-group { display: flex; align-items: center; gap: 0.5rem; }
+
+    .src-chips { display: flex; align-items: center; gap: 0.4rem; }
+
+    .src-chip {
+      border: 1px solid var(--border-light);
+      background: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .src-chip:hover { border-color: var(--navy-mid); color: var(--navy); }
+    .src-chip.active { background: var(--src-dail); border-color: var(--src-dail); color: var(--white); }
+    .src-chip .count { font-weight: 500; margin-left: 0.3rem; opacity: 0.75; }
+
+    .filter-group[hidden] { display: none; }
+
+    .filter-select {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      background: var(--white);
+      color: var(--text-body);
+      font-family: inherit;
+      font-size: 0.78rem;
+      padding: 0.38rem 0.6rem;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .filter-select:focus, .search-input:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(12, 27, 42, 0.08);
+    }
+
+    .search-input {
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      padding: 0.38rem 0.9rem;
+      font-size: 0.78rem;
+      font-family: inherit;
+      color: var(--text-body);
+      width: 220px;
+    }
+
+    /* ── Themes, year and order ──────────────────── */
+    .theme-panel {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0.9rem 2rem 0;
+    }
+
+    .theme-panel[hidden] { display: none; }
+
+    .theme-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .theme-row .filter-label {
+      flex: none;
+      line-height: 1.65rem;
+    }
+
+    .theme-strip {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+
+    /* Same pill as the Headlines filters */
+    .theme-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 1.65rem;
+      background: var(--white);
+      color: var(--text-body);
+      border: 1px solid var(--border-light);
+      padding: 0 0.6rem;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+
+    .theme-pill:hover { background: var(--cream-dark); border-color: var(--navy-mid); color: var(--navy); }
+    .theme-pill.active { background: var(--src-dail); border-color: var(--src-dail); color: var(--white); }
+    .theme-pill:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
+    .theme-pill .count { font-weight: 700; margin-left: 0.2rem; opacity: 0.7; }
+
+    .theme-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.65rem;
+    }
+
+    /* ── Stats & attribution ──────────────────────── */
+    .stats-bar {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem 2rem 0;
+    }
+
+    .stats-count {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+    }
+
+    .attribution {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 0.3rem;
+    }
+
+    .attribution a { color: var(--text-muted); text-decoration: underline; }
+    .attribution a:hover { color: var(--navy); }
+
+    /* ── The Ledger ───────────────────────────────── */
+    .ledger-wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.25rem 2rem 4rem;
+    }
+
+    .ledger { max-width: 900px; }
+
+    .inc-row {
+      background: var(--white);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--src, var(--navy));
+      border-radius: var(--radius);
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .inc-row { --src: var(--src-dail); background: rgba(107, 58, 125, 0.035); }
+
+    .inc-top {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.35rem;
+    }
+
+    .inc-badge {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #fff;
+      background: var(--src);
+      padding: 0.16rem 0.55rem;
+      border-radius: 4px;
+    }
+
+    .inc-when {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--src);
+    }
+
+    .inc-id {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    a.inc-id:hover { color: var(--src); text-decoration: underline; }
+
+    .inc-headline {
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: 1.12rem;
+      font-weight: 400;
+      line-height: 1.3;
+    }
+
+    .inc-headline a { color: var(--navy); text-decoration: none; }
+    .inc-headline a:hover { color: var(--src); text-decoration: underline; text-underline-offset: 3px; }
+
+    .inc-actors {
+      font-size: 0.78rem;
+      color: var(--text-body);
+      margin-top: 0.3rem;
+    }
+
+    .inc-actors .arrow { color: var(--src); font-weight: 700; padding: 0 0.15rem; }
+
+    .inc-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+    }
+
+    .inc-chip {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--src);
+      background: none;
+      border: 1px solid color-mix(in srgb, var(--src) 35%, transparent);
+      padding: 0.12rem 0.5rem;
+      border-radius: 0.8rem;
+      max-width: 100%; /* a long technology list wraps inside the card */
+    }
+
+    .inc-harms {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.45rem;
+    }
+
+    .inc-harms strong { color: var(--text-body); font-weight: 600; }
+
+    .inc-snippet {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-body);
+      margin-top: 0.3rem;
+      max-width: 720px;
+    }
+
+    .inc-meta {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .inc-meta a { color: var(--text-muted); text-decoration: underline; }
+    .inc-meta a:hover { color: var(--src); }
+
+    .inc-status {
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.1rem 0.45rem;
+      border: 1px solid currentColor;
+      border-radius: 4px;
+    }
+
+    .inc-status.is-active { color: var(--src); }
+    .inc-status.is-inactive { color: var(--text-muted); }
+
+    .inc-court { font-size: 0.72rem; color: var(--text-body); }
+
+    /* DAIL's descriptions are shown whole (median ~300 characters, 3
+       lines on a desktop; two lines cut 84% of them) and credited
+       right under each one */
+    .inc-meta.inc-credit { margin-top: 0.15rem; }
+
+    /* Newer cases describe the AI system in a sentence: two lines at most */
+    .inc-actors.is-system {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 720px;
+    }
+
+    /* Theme chips on a lawsuit filter the list to that theme */
+    button.inc-chip { font-family: inherit; background: none; cursor: pointer; }
+    button.inc-chip:hover { border-color: var(--src); background: color-mix(in srgb, var(--src) 8%, transparent); }
+
+    .empty {
+      padding: 4rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    /* ── Footer ───────────────────────────────────── */
+    footer {
+      background: var(--navy);
+      color: rgba(255, 255, 255, 0.4);
+      text-align: center;
+      padding: 2.5rem 2rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    footer strong { color: rgba(255, 255, 255, 0.7); }
+    footer a { color: rgba(255, 255, 255, 0.55); }
+
+    #listMore { height: 1px; }
+
+    /* ── Responsive ───────────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 2.25rem 1.25rem 2rem; }
+      h1 { font-size: 2rem; }
+      .filters-inner { padding: 0.75rem 1.25rem; gap: 0.75rem; }
+      .stats-bar { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .ledger-wrap { padding: 1rem 1.25rem 3rem; }
+      .search-input { width: 100%; }
+      .search-group { flex: 1 1 100%; }
+      .inc-headline { font-size: 1rem; }
+      .theme-panel { padding: 0.75rem 1.25rem 0; }
+      /* Phone: the themes are one strip you swipe sideways, as on Headlines */
+      .theme-row { flex-direction: column; align-items: stretch; gap: 0.2rem; }
+      .theme-row .filter-label { line-height: 1.5; }
+      .theme-strip {
+        flex: none;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        padding-right: 1.5rem;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+      }
+      .theme-strip::-webkit-scrollbar { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.43</span></div>
+      <h1>Lawsuits</h1>
+      <p class="header-subtitle">Court cases over AI, mostly in the US: what each one is about, which court has it, and whether it is still going</p>
+      <div class="header-accent"></div>
+      <nav class="site-nav">
+        <a class="site-tab" href="index.html" aria-label="Headlines" title="Headlines">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M10 6h8v4h-8z"/><path d="M10 14h8"/><path d="M10 18h5"/></svg>
+          <span class="tab-label">Headlines</span>
+        </a>
+        <a class="site-tab" href="voices.html" aria-label="Voices" title="Voices">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 12a2 2 0 0 0 2-2V8H8"/><path d="M14 12a2 2 0 0 0 2-2V8h-2"/></svg>
+          <span class="tab-label">Voices</span>
+        </a>
+        <a class="site-tab" href="cyber.html" aria-label="Cyber" title="Cyber">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          <span class="tab-label">Cyber</span>
+        </a>
+        <a class="site-tab" href="incidents.html" aria-label="Incidents" title="Incidents">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span class="tab-label">Incidents</span>
+        </a>
+        <a class="site-tab active" href="lawsuits.html" aria-label="Lawsuits" title="Lawsuits">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span class="tab-label">Lawsuits</span>
+        </a>
+        <a class="site-tab" href="books.html" aria-label="Books" title="Books">
+          <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+          <span class="tab-label">Books</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="filters">
+    <div class="filters-inner">
+      <div class="src-chips" id="statusChips">
+        <span class="filter-label">Status</span>
+      </div>
+      <div class="filter-group search-group">
+        <input type="search" class="search-input" id="searchInput" placeholder="Search lawsuits…" aria-label="Search lawsuits">
+      </div>
+    </div>
+  </div>
+
+  <!-- DAIL's own labels grouped into themes, then year and order -->
+  <div class="theme-panel" id="themePanel">
+    <div class="theme-row">
+      <span class="filter-label">Theme</span>
+      <div class="theme-strip" id="themeStrip"></div>
+    </div>
+    <div class="theme-controls">
+      <div class="filter-group">
+        <span class="filter-label">Year filed</span>
+        <select class="filter-select" id="yearSelect"><option value="all">All</option></select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Order</span>
+        <select class="filter-select" id="sortSelect">
+          <option value="added">Newest additions</option>
+          <option value="activity">Latest court activity</option>
+          <option value="filed">Most recently filed</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <span class="stats-count" id="statsCount">Loading...</span>
+    <div class="attribution">Data: <a href="https://blogs.gwu.edu/law-eti/ai-litigation-database/" target="_blank" rel="noopener">Database of AI Litigation</a> (GW Ethical Tech Initiative), read once a week. Its descriptions are shown with GW's permission, and each case links to its page there. The themes group DAIL's own labels.</div>
+    <div class="attribution">Also on this site: <a href="index.html#q=lawsuit">lawsuit stories in Headlines</a> · <a href="incidents.html">AI incidents</a></div>
+  </div>
+
+  <div class="ledger-wrap">
+    <div class="ledger" id="ledger"></div>
+    <div id="listMore"></div>
+  </div>
+
+  <footer>
+    <strong>Lawsuits</strong> — Cases from the <a href="https://blogs.gwu.edu/law-eti/ai-litigation-database/" target="_blank" rel="noopener">Database of AI Litigation</a> (GW Ethical Tech Initiative), collected via Google Sheets
+  </footer>
+
+  <script src="fresh.js"></script>
+  <script>
+    // ── Configuration ──────────────────────────────
+    // The lawsuits arrive in the Incidents Google Sheet (incidents.gs reads
+    // DAIL once a week), so this page reads the same published CSV, keeps
+    // its DAIL rows, and shares the saved copy with the Incidents page.
+    const INCIDENTS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT5XYBuID-3UdMrqmzcQB2wYByo4gy0oOYMq2_OFuXmzljeRsBQ0cuzNyhWUEPTcaX7G88EJuxZoc6Y/pub?gid=1834243113&single=true&output=csv';
+
+    // ── State ──────────────────────────────────────
+    let allCases = [];
+    let currentStatus = 'all';
+    let currentYear = 'all';
+    let currentQuery = '';
+    let currentTheme = null;
+    let currentSort = 'added';
+
+    // ── DAIL themes ────────────────────────────────
+    // DAIL labels each case with its own words: 237 issue labels (95
+    // used once) and 55 application areas, with near-duplicates such as
+    // "Infringement" and "Copyright Infringement". These themes group
+    // them so a case can be found by what it is about. A case can sit in
+    // several; on the Nov 2026 list they covered 559 of 568 cases. The
+    // themes are computed here, so retuning them needs no script change.
+    const DAIL_THEMES = [
+      ['Copyright & IP', /copyright|intellectual property|\binfringement|fair use|digital millennium|dmca|1202|authorship|inventor|patent|trademark|trade dress|licens|trade secrets?\b(?!y)|misappropriation/i],
+      ['Privacy & surveillance', /privacy|facial recognition|biometric|bipa|personally identifiable|wiretap|electronic (privacy )?communications|invasion|cipa|seclusion|surveillance|search and seizure|data protection|gdpr|tracking|2510/i],
+      ['Harm & safety', /product liability|design defect|failure to warn|wrongful death|personal injury|autonomous vehicle|self-harm|suicide|emotional distress|chatbot|sexual abuse|property damage|intentional tort|strict liability/i],
+      ['Discrimination & civil rights', /civil rights|use of race|discriminat|\bbias|fair housing|\bhousing|title vii|equal protection|disparate|disabilit(y|ies)(?! benefits)|americans with disabilities/i],
+      ['Government & due process', /due process|criminal justice|sentencing|detention|public benefits|unemployment|disabilities benefits|law enforcement|foia|lack of human review|lack of remedy|constitutional|amendment|terrorism|immigration|administrative procedure|evidence|admissab|admissib|discovery|justiciab/i],
+      ['Work & employment', /employment|hiring|termination|performance assessment|labor|labour|wage|worker|union/i],
+      ['Consumer protection & fraud', /fraud|udap|unfair or deceptive|deceptive|misrepresentation|consumer|false advertising|investment|trading|securities|failure to disclos/i],
+      ['Competition & contracts', /antitrust|sherman|clayton|monopol|breach of contract|terms of service|licensing agreement|contract|corporate|fiduciary|unfair competition/i],
+      ['Speech & misinformation', /defamation|libel|misinformation|section 230|content moderation|first amendment|free speech|social media|deepfake|publicity|likeness|election/i],
+    ];
+
+    // Areas, issues, the AI system, and the description when there is one
+    function dailThemes(x) {
+      const text = [x.technology, x.harms, x.system, x.snippet].join(' | ');
+      return DAIL_THEMES.filter(([, re]) => re.test(text)).map(([name]) => name);
+    }
+
+    const SORT_NOTES = {
+      added: 'newest additions first',
+      activity: 'latest court activity first',
+      filed: 'most recently filed first',
+    };
+
+    // ── Utilities ──────────────────────────────────
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeLink(url) {
+      const u = String(url || '').trim();
+      return (u.startsWith('https://') || u.startsWith('http://')) ? u : '#';
+    }
+
+    function decodeEntities(s) {
+      return String(s == null ? '' : s)
+        .replace(/&#(\d+);/g, (m, n) => { try { return String.fromCodePoint(parseInt(n, 10)); } catch (e) { return m; } })
+        .replace(/&#x([0-9a-f]+);/gi, (m, n) => { try { return String.fromCodePoint(parseInt(n, 16)); } catch (e) { return m; } })
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+    }
+
+
+    // ── Date & CSV parsing (same conventions as the other pages) ──
+    function parseDate(str) {
+      if (!str) return new Date(NaN);
+      const parts = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (parts) return new Date(parseInt(parts[3]), parseInt(parts[2]) - 1, parseInt(parts[1]));
+      return new Date(str);
+    }
+
+    // DAIL writes "Active" and "Inactive", with the odd lowercase one
+    const tidyStatus = s => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+
+    function parseCSV(text) {
+      const lines = text.split('\n');
+      const items = [];
+      for (let i = 1; i < lines.length; i++) {
+        const row = parseCSVLine(lines[i]);
+        if (row.length < 8 || row[1] !== 'DAIL') continue;
+        items.push({
+          date: parseDate(row[0]),        // filing date
+          id: row[2] || '',
+          headline: decodeEntities(row[3]),
+          link: row[4] || '',
+          system: row[9] || '',
+          technology: row[10] || '',      // DAIL's application areas
+          jurisdiction: row[11] || '',
+          harms: row[13] || '',           // DAIL's issues
+          snippet: decodeEntities(row[14] || ''),
+          status: tidyStatus(row[15] || ''),
+          activity: parseDate(row[16] || '') // latest court activity
+        });
+      }
+      items.forEach(x => { x.themes = dailThemes(x); });
+      return items.filter(x => x.headline);
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+
+    // ── Filter options (built from data) ───────────
+    function buildFilterOptions() {
+      const years = new Set();
+      allCases.forEach(x => { if (!isNaN(x.date.getTime())) years.add(String(x.date.getFullYear())); });
+      const ySel = document.getElementById('yearSelect');
+      ySel.innerHTML = '<option value="all">All</option>' +
+        [...years].sort().reverse().map(y => `<option value="${y}">${y}</option>`).join('');
+      ySel.value = currentYear;
+      if (ySel.value !== currentYear) { currentYear = 'all'; ySel.value = 'all'; }
+
+      const per = s => allCases.filter(x => x.status === s).length;
+      const chips = [['all', 'All', allCases.length], ['Active', 'Active', per('Active')], ['Inactive', 'Inactive', per('Inactive')]];
+      const box = document.getElementById('statusChips');
+      box.querySelectorAll('.src-chip').forEach(c => c.remove());
+      box.insertAdjacentHTML('beforeend', chips.map(([value, label, n]) =>
+        `<button type="button" class="src-chip${value === currentStatus ? ' active' : ''}" data-status="${value}">${label}<span class="count">${n}</span></button>`).join(''));
+    }
+
+    // ── Rendering ──────────────────────────────────
+    const fmtDay = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    // "U.S. District Court for the Northern District of Illinois (N.D. Ill.)" → "N.D. Ill."
+    function shortCourt(court) {
+      const m = String(court || '').match(/\(([^()]+)\)\s*$/);
+      return m ? m[1] : String(court || '');
+    }
+
+    function rowHtml(x) {
+      const filed = isNaN(x.date.getTime()) ? 'Filing date not recorded' : 'Filed ' + fmtDay(x.date);
+      const status = x.status
+        ? `<span class="inc-status ${x.status === 'Active' ? 'is-active' : 'is-inactive'}">${escapeHtml(x.status)}</span>` : '';
+      const court = shortCourt(x.jurisdiction);
+      const chips = x.themes
+        .map(t => `<button type="button" class="inc-chip" data-theme="${escapeHtml(t)}" title="Show every ${escapeHtml(t)} case">${escapeHtml(t)}</button>`).join('');
+      // GW let the one-line descriptions be shown, credited to DAIL and
+      // linked to the case page (Nov 2026): the credit sits under them
+      const credit = x.snippet
+        ? `<div class="inc-meta inc-credit">Description: <a href="${escapeHtml(safeLink(x.link))}" target="_blank" rel="noopener">Database of AI Litigation</a> &rarr;</div>` : '';
+      const meta = [
+        x.technology ? 'Areas: ' + escapeHtml(x.technology) : '',
+        isNaN(x.activity.getTime()) ? '' : 'Latest activity ' + fmtDay(x.activity),
+      ].filter(Boolean).join(' · ');
+      return `
+      <article class="inc-row">
+        <div class="inc-top">
+          <span class="inc-when">${escapeHtml(filed)}</span>
+          ${status}
+          ${court ? `<span class="inc-court">${escapeHtml(court)}</span>` : ''}
+        </div>
+        <h2 class="inc-headline"><a href="${escapeHtml(safeLink(x.link))}" target="_blank" rel="noopener">${escapeHtml(x.headline)}</a></h2>
+        ${x.system ? `<div class="inc-actors is-system" title="${escapeHtml(x.system)}">AI system: ${escapeHtml(x.system)}</div>` : ''}
+        ${x.snippet ? `<p class="inc-snippet">${escapeHtml(x.snippet)}</p>${credit}` : ''}
+        ${chips ? `<div class="inc-chips">${chips}</div>` : ''}
+        ${x.harms ? `<div class="inc-harms"><strong>Issues:</strong> ${escapeHtml(x.harms)}</div>` : ''}
+        ${meta ? `<div class="inc-meta">${meta}</div>` : ''}
+      </article>`;
+    }
+
+    // Theme pills count the cases left by the other filters, so a search
+    // for "Character.AI" shows which themes its cases fall under.
+    let themeSig = '';
+    function renderThemes(cases) {
+      const counts = new Map(DAIL_THEMES.map(([name]) => [name, 0]));
+      cases.forEach(x => x.themes.forEach(t => counts.set(t, counts.get(t) + 1)));
+      const list = Array.from(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const strip = document.getElementById('themeStrip');
+      // Rebuild only when counts change, so a strip scrolled sideways on
+      // a phone keeps its place when one of its pills is tapped.
+      const sig = JSON.stringify(list);
+      if (sig !== themeSig) {
+        strip.innerHTML = list.map(([name, n]) =>
+          `<button type="button" class="theme-pill" data-theme="${escapeHtml(name)}">${escapeHtml(name)}<span class="count">${n}</span></button>`).join('');
+        themeSig = sig;
+      }
+      strip.querySelectorAll('.theme-pill').forEach(p => p.classList.toggle('active', p.dataset.theme === currentTheme));
+    }
+
+    function filterAndRender() {
+      let rows = allCases;
+      if (currentStatus !== 'all') rows = rows.filter(x => x.status === currentStatus);
+      if (currentYear !== 'all') rows = rows.filter(x => String(x.date.getFullYear()) === currentYear);
+      if (currentQuery) {
+        const q = currentQuery.toLowerCase();
+        rows = rows.filter(x =>
+          (x.headline + ' ' + x.system + ' ' + x.technology + ' ' + x.jurisdiction + ' ' + x.harms + ' ' + x.snippet)
+            .toLowerCase().includes(q));
+      }
+      renderThemes(rows);
+      if (currentTheme) rows = rows.filter(x => x.themes.includes(currentTheme));
+
+      // DAIL numbers its cases in the order it adds them
+      const idNum = x => parseInt(String(x.id).replace(/\D/g, ''), 10) || 0;
+      const time = d => isNaN(d.getTime()) ? -Infinity : d.getTime();
+      rows = rows.slice().sort((a, b) => {
+        if (currentSort === 'added') return idNum(b) - idNum(a);
+        const da = currentSort === 'activity' ? a.activity : a.date;
+        const db = currentSort === 'activity' ? b.activity : b.date;
+        return (time(db) - time(da)) || (idNum(b) - idNum(a));
+      });
+
+      const n = rows.length;
+      document.getElementById('statsCount').textContent =
+        n + (n === 1 ? ' lawsuit' : ' lawsuits') + (currentTheme ? ' · ' + currentTheme : '') +
+        (n > 1 ? ' · ' + SORT_NOTES[currentSort] : '');
+
+      shownRows = rows;
+      shownCount = 0;
+      document.getElementById('ledger').innerHTML = n ? '' : allCases.length
+        ? '<div class="empty">No lawsuits match these filters.</div>'
+        : '<div class="empty">No lawsuits yet: they arrive with the Incidents sheet, which reads DAIL once a week.</div>';
+      renderMore(Math.max(BATCH, restoreShown));
+      restoreShown = 0;
+    }
+
+    // Cases are drawn in batches as the reader nears the end, as on Cyber:
+    // drawing all of Headlines at once once froze an iPad. The count is
+    // kept in the history entry, so a page Safari unloaded comes back as
+    // long as it was and to the same place.
+    const BATCH = 'IntersectionObserver' in window ? 60 : Infinity;
+    let shownRows = [];
+    let shownCount = 0;
+    let restoreShown = (history.state && history.state.shown) || 0;
+
+    const moreObserver = BATCH === Infinity ? null : new IntersectionObserver(entries => {
+      if (entries[entries.length - 1].isIntersecting) renderMore(BATCH);
+    }, { rootMargin: '0px 0px 2000px 0px' });
+
+    function renderMore(count) {
+      const next = shownRows.slice(shownCount, shownCount + count);
+      if (next.length) {
+        document.getElementById('ledger').insertAdjacentHTML('beforeend', next.map(rowHtml).join(''));
+        shownCount += next.length;
+        try { history.replaceState(Object.assign({}, history.state, { shown: shownCount }), ''); } catch (e) {}
+      }
+      if (!moreObserver) return;
+      // Observing again checks at once whether the end is still in reach
+      const end = document.getElementById('listMore');
+      moreObserver.unobserve(end);
+      if (shownCount < shownRows.length) moreObserver.observe(end);
+    }
+
+    // ── Filter events ──────────────────────────────
+    document.getElementById('statusChips').addEventListener('click', e => {
+      const chip = e.target.closest('.src-chip');
+      if (!chip) return;
+      currentStatus = chip.dataset.status;
+      document.querySelectorAll('#statusChips .src-chip').forEach(c => c.classList.toggle('active', c === chip));
+      filterAndRender();
+    });
+
+    // One theme at a time; tapping the picked theme again clears it
+    document.getElementById('themeStrip').addEventListener('click', e => {
+      const pill = e.target.closest('.theme-pill');
+      if (!pill) return;
+      currentTheme = currentTheme === pill.dataset.theme ? null : pill.dataset.theme;
+      filterAndRender();
+    });
+
+    // A theme chip on a case shows every case with that theme
+    document.getElementById('ledger').addEventListener('click', e => {
+      const chip = e.target.closest('button.inc-chip[data-theme]');
+      if (!chip) return;
+      currentTheme = chip.dataset.theme;
+      filterAndRender();
+      // Back up to where the filter bar starts sticking, so the themes show
+      const top = document.querySelector('header').offsetHeight;
+      if (window.scrollY > top) window.scrollTo({ top });
+    });
+
+    document.getElementById('yearSelect').addEventListener('change', e => {
+      currentYear = e.target.value;
+      filterAndRender();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', e => {
+      currentSort = e.target.value;
+      filterAndRender();
+    });
+
+    let searchTimer = null;
+    document.getElementById('searchInput').addEventListener('input', e => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentQuery = e.target.value.trim();
+        filterAndRender();
+      }, 150);
+    });
+
+    // ── Load Data (stale-while-revalidate) ─────────
+    // The same saved copy as the Incidents page: whichever page opens
+    // first downloads it, and the other draws from it at once.
+    const DATA_CACHE_KEY = 'incidents-csv-cache-v1';
+    const DATA_FRESH_MS = 10 * 60 * 1000;
+
+    // The old localStorage copies would only hold that space. All pages
+    // share one quota, so whichever page opens first clears every one.
+    try {
+      ['news-csv-cache-v1', 'voices-csv-cache-v1', 'incidents-csv-cache-v1']
+        .forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
+
+    // A one-store IndexedDB key–value cache, the same on every page. Any
+    // failure (private browsing, no space) simply means no cached copy.
+    const dataCache = (() => {
+      let db = null;
+      function open() {
+        if (!db) db = new Promise((resolve, reject) => {
+          const req = indexedDB.open('news-tracker-data', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('csv');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return db;
+      }
+      async function run(mode, op) {
+        const tx = (await open()).transaction('csv', mode);
+        const req = op(tx.objectStore('csv'));
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve(req.result);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      }
+      return {
+        // Never wait on storage for long: a stuck open must not hold up the page.
+        get: key => Promise.race([
+          run('readonly', s => s.get(key)),
+          new Promise(resolve => setTimeout(resolve, 2000, null)),
+        ]).catch(() => null),
+        // A copy that can't be replaced is dropped rather than left to go stale.
+        set: (key, value) => run('readwrite', s => s.put(value, key))
+          .catch(() => run('readwrite', s => s.delete(key)).catch(() => {})),
+      };
+    })();
+
+
+    function applyCsv(text) {
+      allCases = parseCSV(text);
+      buildFilterOptions();
+      filterAndRender();
+    }
+
+    // The CSV the page is drawn from, and when it was last compared with
+    // Google's. An open page checks again when it comes back into view
+    // (fresh.js), because an installed app is rarely started afresh.
+    let shownCsv = null;
+    let checkedAt = Date.now();
+
+    function showCsv(text) {
+      shownCsv = text;
+      fresh.hide();
+      applyCsv(text);
+    }
+
+    async function loadData() {
+      const cached = await dataCache.get(DATA_CACHE_KEY);
+      if (cached && cached.csv) {
+        showCsv(cached.csv); // instant paint from the last download
+        if (Date.now() - cached.at < DATA_FRESH_MS) {
+          checkedAt = cached.at;
+          return;
+        }
+      }
+      await fetchData();
+    }
+
+    async function fetchData() {
+      checkedAt = Date.now();
+      try {
+        const response = await fetch(INCIDENTS_CSV_URL);
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const text = await response.text();
+        dataCache.set(DATA_CACHE_KEY, { at: Date.now(), csv: text });
+        if (text === shownCsv) return;
+        if (shownCsv && window.scrollY > 200) { // offer what's new rather than redraw mid-read
+          const known = new Set(allCases.map(x => x.id));
+          const n = parseCSV(text).filter(x => !known.has(x.id)).length;
+          if (n) fresh.offer(n, 'new lawsuit', 'new lawsuits', () => showCsv(text));
+          return;
+        }
+        showCsv(text);
+      } catch (e) {
+        if (shownCsv) return; // stale data beats an error page
+        document.getElementById('ledger').innerHTML = `
+          <div class="empty">
+            <p>Could not load the lawsuits.</p>
+            <p style="margin-top:0.5rem;font-size:0.8rem;color:#7A7A8E;">
+              Make sure the Incidents Google Sheet is published to the web.<br>
+              Error: ${escapeHtml(e.message)}
+            </p>
+          </div>`;
+        document.getElementById('statsCount').textContent = '';
+      }
+    }
+
+    // ── Init ───────────────────────────────────────
+    // "#q=word" in the address opens the page on that search
+    const searchLink = location.hash.match(/^#q=(.+)$/);
+    if (searchLink) {
+      try { currentQuery = decodeURIComponent(searchLink[1]).trim(); } catch (e) {}
+      document.getElementById('searchInput').value = currentQuery;
+    }
+
+    loadData();
+    fresh.whenBack(DATA_FRESH_MS, () => checkedAt, fetchData);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+  </script>
+
+  <!-- GoatCounter analytics -->
+  <script data-goatcounter="https://winrisred.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

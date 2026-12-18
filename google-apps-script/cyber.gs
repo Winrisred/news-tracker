@@ -1,6 +1,6 @@
 // ============================================================
 // Cyber Tracker — Google Apps Script
-// Version: v3.41 (2026-12)
+// Version: v3.42 (2026-12)
 //
 // Collects cyber attacks in the age of AI, and the research and
 // official warnings around them, for cyber.html. Three sections,
@@ -16,8 +16,8 @@
 //   • Intelligence — threat research and specialist journalism,
 //     only the items that are about AI.
 //   • Warnings — official alerts and advice, everything they send:
-//     the Swiss NCSC (no feed, so its Hot topics page is read),
-//     CIS, CISA, NCSC UK and CERT-EU.
+//     the Swiss NCSC and the FBI (their list pages are read), CIS,
+//     NCSC UK, CERT-EU, and CISA's list of flaws under attack.
 //
 // Sheets:
 //   • "All Cyber" — every record (this is the tab the page reads)
@@ -34,7 +34,7 @@
 // a small notice in the sheet.
 // ============================================================
 
-const SCRIPT_VERSION = "v3.41";
+const SCRIPT_VERSION = "v3.42";
 
 const MASTER_SHEET = "All Cyber";
 const SUMMARY_SHEET = "Summary";
@@ -73,8 +73,6 @@ const FEEDS = [
   { section: INTELLIGENCE, source: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", aiOnly: true },
   { section: INTELLIGENCE, source: "CyberScoop", url: "https://cyberscoop.com/feed/", aiOnly: true },
 
-  { section: WARNINGS, source: "CISA", url: "https://www.cisa.gov/cybersecurity-advisories/alerts.xml" },
-  { section: WARNINGS, source: "CISA", url: "https://www.cisa.gov/cybersecurity-advisories/cybersecurity-advisories.xml" },
   { section: WARNINGS, source: "NCSC UK", url: "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml" },
   { section: WARNINGS, source: "CERT-EU", url: "https://cert.europa.eu/publications/threat-intelligence-rss" },
   { section: WARNINGS, source: "CERT-EU", url: "https://cert.europa.eu/publications/security-advisories-rss" },
@@ -88,6 +86,19 @@ const CRAWL_DELAY_MS = { "www.cisecurity.org": 10000 };
 const BACS = "NCSC Switzerland";
 const BACS_ORIGIN = "https://www.bacs.admin.ch";
 const BACS_LIST_URL = BACS_ORIGIN + "/en/hot-topics";
+
+// cisa.gov answers Google's servers with "403 Forbidden", so it isn't
+// asked. CISA's list of flaws under attack comes from the copy it keeps
+// on GitHub for scripts (CC0), and the advisories it signs jointly with
+// the FBI from the FBI's own list.
+const CISA = "CISA";
+const KEV_JSON_URL = "https://raw.githubusercontent.com/cisagov/kev-data/HEAD/known_exploited_vulnerabilities.json";
+const KEV_PAGE = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog";
+const KEV_DAYS = 90; // how far back a run looks; older entries stay in the sheet
+
+const FBI = "FBI";
+const FBI_ORIGIN = "https://www.ic3.gov";
+const FBI_LIST_URL = FBI_ORIGIN + "/CSA";
 
 const AI_PATTERN = /(?:^|[^a-z0-9])(?:ai|ais|a\.i\.|artificial intelligence|machine learning|chatbots?|llms?|language models?|agentic|deepfakes?|artex|pentagi|cyberstrikeai|hexstrike)(?![a-z0-9])/;
 const NOT_NEWS = /magic quadrant|forrester wave|\b(?:named|recognized as) an? (?:overall )?leader|\bleadership compass\b|\bwebinar\b|\bspotlight:/i;
@@ -145,7 +156,12 @@ function fetchCyber_() {
     if (n) log.push(label + " +" + n);
   };
   add(BACS, attempt_(BACS, fetchBacs_));
+  add(FBI, attempt_(FBI, fetchFbi_));
   FEEDS.forEach(function(feed) { add(feed.source, attempt_(feed.source, function() { return fetchFeed_(feed); })); });
+
+  // A day's entry on CISA's list can grow during the day, so it is
+  // replaced rather than added once
+  rows = refresh_(rows, CISA, attempt_(CISA, fetchKev_) || [], log);
 
   rows = trimRows_(sortRows_(rows));
   if (rows.map(rowKey_).join("\n") === before) {
@@ -184,6 +200,16 @@ function syncSource_(rows, source, items, log) {
   var fresh = items.filter(function(x) { return !had[x.id]; }).length;
   if (fresh) log.push(source + " +" + fresh);
   return rows.filter(function(r) { return r.source !== source; }).concat(items);
+}
+
+// Puts in the latest version of each item, matched by ID
+function refresh_(rows, label, items, log) {
+  var had = {}, now = {};
+  rows.forEach(function(r) { if (r.id) had[r.id] = true; });
+  items.forEach(function(x) { now[x.id] = true; });
+  var fresh = items.filter(function(x) { return !had[x.id]; }).length;
+  if (fresh) log.push(label + " +" + fresh);
+  return rows.filter(function(r) { return !now[r.id]; }).concat(items);
 }
 
 // A case in both datasets (they cite the same report) is kept once, as
@@ -424,6 +450,71 @@ function fetchBacs_() {
   });
   if (!items.length) throw new Error("no items found on its Hot topics page — has the layout changed?");
   return items;
+}
+
+
+// ============================================================
+// FBI (its list of cyber alerts, many signed with CISA and others)
+// ============================================================
+// Its RSS feed holds only the five newest; the page has the whole year.
+
+function fetchFbi_() {
+  var items = [];
+  download_(FBI_LIST_URL).split(/<li class="usa-collection__item"/).slice(1).forEach(function(entry) {
+    var link = entry.match(/<a\b[^>]*usa-collection__heading[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+    var date = entry.match(/<time\b[^>]*datetime="(\d{4}-\d{2}-\d{2})/);
+    if (!link) return;
+    items.push(row_({
+      date: date ? day_(date[1]) : "",
+      section: WARNINGS,
+      source: FBI,
+      headline: cleanText_(link[2]),
+      link: link[1].charAt(0) === "/" ? FBI_ORIGIN + link[1] : link[1]
+    }));
+  });
+  // The page shows one year at a time, so early January may be empty
+  if (!items.length) throw new Error("no items found on its alerts page — a new year, or has the layout changed?");
+  return items;
+}
+
+
+// ============================================================
+// CISA (its list of flaws attackers are known to be using)
+// ============================================================
+// The list has one line per flaw, up to dozens a day. They become one
+// item per day, which names the products affected.
+
+function fetchKev_() {
+  var since = Utilities.formatDate(new Date(Date.now() - KEV_DAYS * 24 * 3600 * 1000), "UTC", "yyyy-MM-dd");
+  var days = {};
+  JSON.parse(download_(KEV_JSON_URL)).vulnerabilities.forEach(function(v) {
+    if (v.dateAdded >= since) (days[v.dateAdded] = days[v.dateAdded] || []).push(v);
+  });
+
+  return Object.keys(days).map(function(day) {
+    var flaws = days[day], n = flaws.length;
+    var products = [];
+    flaws.forEach(function(v) {
+      var name = cleanText_(v.product.indexOf(v.vendorProject) === 0 ? v.product : v.vendorProject + " " + v.product);
+      if (products.indexOf(name) < 0) products.push(name);
+    });
+    var more = products.length - 8;
+    var gangs = flaws.filter(function(v) { return v.knownRansomwareCampaignUse === "Known"; }).length;
+    return row_({
+      date: day_(day),
+      section: WARNINGS,
+      source: CISA,
+      id: "KEV-" + day,
+      headline: n === 1
+        ? "Attackers are using a security flaw in " + products[0]
+        : "Attackers are using " + n + " more security flaws",
+      link: KEV_PAGE + (n === 1 ? "?field_cve=" + encodeURIComponent(flaws[0].cveID) : ""),
+      summary: (n === 1
+        ? cleanText_(flaws[0].vulnerabilityName) + " (" + flaws[0].cveID + ")."
+        : "In " + products.slice(0, 8).join(", ") + (more > 0 ? " and " + more + " more" : "") + ".") +
+        (gangs ? " " + (n === 1 ? "Ransomware groups use it." : "Ransomware groups use " + gangs + " of them.") : "")
+    });
+  });
 }
 
 
@@ -755,6 +846,8 @@ function testSources() {
   show(ACMT, function() { return fetchAcmt_([]); });
   show(ATLAS, function() { return fetchAtlas_([]).items; });
   show(BACS, fetchBacs_);
+  show(FBI, fetchFbi_);
+  show(CISA, fetchKev_);
   FEEDS.forEach(function(f) { show(f.source + " (" + f.section + ")", function() { return fetchFeed_(f); }); });
   report_("Source test finished (script " + SCRIPT_VERSION + "). See the execution log.");
 }
