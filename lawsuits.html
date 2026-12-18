@@ -127,6 +127,17 @@
       max-width: 560px;
     }
 
+    /* Where the cases come from, right under the subtitle */
+    .header-source {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 0.5rem;
+      max-width: 560px;
+    }
+
+    .header-source a { color: rgba(255, 255, 255, 0.85); text-decoration: underline; text-underline-offset: 2px; }
+    .header-source a:hover { color: var(--white); }
+
     .header-accent {
       width: 48px;
       height: 3px;
@@ -348,6 +359,24 @@
     .attribution a { color: var(--text-muted); text-decoration: underline; }
     .attribution a:hover { color: var(--navy); }
 
+    /* Asking readers where cases from other countries are recorded */
+    .world-note {
+      max-width: 900px;
+      margin-top: 0.75rem;
+      padding: 0.6rem 0.9rem;
+      border-left: 3px solid var(--src-dail);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      background: rgba(107, 58, 125, 0.06);
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: var(--text-body);
+    }
+
+    .world-note[hidden] { display: none; }
+    .world-note strong { color: var(--navy); font-weight: 600; }
+    .world-note a { color: var(--src-dail); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .world-note a:hover { text-decoration: underline; }
+
     /* ── The Ledger ───────────────────────────────── */
     .ledger-wrap {
       max-width: 1400px;
@@ -549,9 +578,10 @@
 
   <header>
     <div class="header-inner">
-      <div class="header-eyebrow">News Tracker <span class="header-version">v3.43</span></div>
+      <div class="header-eyebrow">News Tracker <span class="header-version">v3.44</span></div>
       <h1>Lawsuits</h1>
       <p class="header-subtitle">Court cases over AI, mostly in the US: what each one is about, which court has it, and whether it is still going</p>
+      <p class="header-source">The current information comes from the <a href="https://blogs.gwu.edu/law-eti/ai-litigation-database/" target="_blank" rel="noopener">Database of AI Litigation</a> of George Washington University's Ethical Tech Initiative.</p>
       <div class="header-accent"></div>
       <nav class="site-nav">
         <a class="site-tab" href="index.html" aria-label="Headlines" title="Headlines">
@@ -619,6 +649,7 @@
     <span class="stats-count" id="statsCount">Loading...</span>
     <div class="attribution">Data: <a href="https://blogs.gwu.edu/law-eti/ai-litigation-database/" target="_blank" rel="noopener">Database of AI Litigation</a> (GW Ethical Tech Initiative), read once a week. Its descriptions are shown with GW's permission, and each case links to its page there. The themes group DAIL's own labels.</div>
     <div class="attribution">Also on this site: <a href="index.html#q=lawsuit">lawsuit stories in Headlines</a> · <a href="incidents.html">AI incidents</a></div>
+    <p class="world-note" id="worldNote" hidden><strong>Cases from the rest of the world.</strong> Almost all these cases are in US courts. If you know where AI court cases from other countries are recorded (a database, a list, a court's own register), please <a id="worldLink" href="#" target="_blank" rel="noopener">tell us where &rarr;</a></p>
   </div>
 
   <div class="ledger-wrap">
@@ -637,6 +668,10 @@
     // DAIL once a week), so this page reads the same published CSV, keeps
     // its DAIL rows, and shares the saved copy with the Incidents page.
     const INCIDENTS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT5XYBuID-3UdMrqmzcQB2wYByo4gy0oOYMq2_OFuXmzljeRsBQ0cuzNyhWUEPTcaX7G88EJuxZoc6Y/pub?gid=1834243113&single=true&output=csv';
+
+    // A Google Form where readers say where AI court cases from other
+    // countries are recorded. The request on the page shows once it's set.
+    const SUGGEST_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfhreomT6dczXicIAMwsl5ftDpWSFiMW0U4Ac_sEOAbrh4gWw/viewform';
 
     // ── State ──────────────────────────────────────
     let allCases = [];
@@ -1052,6 +1087,11 @@
     }
 
     // ── Init ───────────────────────────────────────
+    if (SUGGEST_FORM_URL.startsWith('https://')) {
+      document.getElementById('worldLink').href = SUGGEST_FORM_URL;
+      document.getElementById('worldNote').hidden = false;
+    }
+
     // "#q=word" in the address opens the page on that search
     const searchLink = location.hash.match(/^#q=(.+)$/);
     if (searchLink) {
