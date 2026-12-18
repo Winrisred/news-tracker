@@ -1,6 +1,6 @@
 # AI & BigTech News Tracker
 
-**Current version: v3.44** (2026-12)
+**Current version: v3.45** (2026-12)
 
 Versioning rule: every pushed change set bumps the minor version. The badge next to "News Tracker" in the page header always shows the deployed version — if the badge matches this number, you're seeing the latest. (Data-only refreshes — e.g. the Books export — don't bump the version; it tracks the site's code and design.)
 
@@ -202,6 +202,7 @@ The `.gs` files in this repo are the local source of truth. If a Google Sheet is
 
 ## Version history
 
+- **v3.45** (2026-12) — **Two lines fewer.** Incidents no longer points to the Lawsuits page (the menu already does), and Lawsuits drops its "Also on this site" links to Headlines and Incidents, so the request for cases from other countries sits right under the credits.
 - **v3.44** (2026-12) — **Lawsuits asks for the rest of the world.** Almost every DAIL case is in a US court, so the Lawsuits page asks readers where AI court cases from other countries are recorded, through a Google Form (`SUGGEST_FORM_URL` in `lawsuits.html`; the request stays hidden while it is empty). Replies land in the form's own responses, not on the site. The top of the page now says where the current information comes from: the Database of AI Litigation of George Washington University's Ethical Tech Initiative.
 - **v3.43** (2026-12) — **Lawsuits get their own page.** The ~580 cases from GW's Database of AI Litigation move from Incidents to a new Lawsuits page, after Incidents in the menu: a lawsuit runs for years and has a status and a court, where an incident is something that happened, and the Incidents page had been switching half its controls whenever it showed them. Status is now a row of chips with counts; themes, year filed and order work as before, and the cases are drawn in batches as you scroll. Nothing changes in the Sheets: the page reads the Incidents CSV and keeps the DAIL rows, which Incidents now leaves out. With six tabs, the menu shows icons only up to 767 px wide (labels need about 740 px) and gets a little smaller below 360 px.
 - **v3.42** (2026-12) — **CISA's warnings, by another door.** cisa.gov refuses Google's servers, so Cyber now reads CISA's list of flaws under attack from the copy it publishes on GitHub, one item per day with the products affected, and gets the joint US advisories from the FBI's cyber alerts, a new source.
